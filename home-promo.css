@@ -92,3 +92,20 @@
   .home-feature-award-art { padding:.6rem .65rem .35rem; }
   .home-feature-research .home-feature-copy { padding-top:.35rem; }
 }
+
+/* Thanksgiving community outreach */
+.home-feature-thanksgiving { --panel:#37252a; --accent:#f9d28a; --glow:#745040; }
+.home-feature-thanksgiving .home-feature-title { font-size:clamp(1.85rem,3.6vw,3.45rem); }
+.home-feature-thanksgiving-art { display:flex; align-items:center; padding:clamp(.7rem,1.8vw,1.35rem); gap:clamp(.35rem,1vw,.85rem); }
+.home-feature-thanksgiving-art::after { content:none; }
+.thanksgiving-photo-main { flex:3.25; min-width:0; padding:.26rem; border-radius:.75rem; border:1px solid #f9d28a78; background:#291c1f; box-shadow:0 .7rem 1.6rem #1b101277; }
+.thanksgiving-photo-main img { display:block; width:100%; height:auto; max-height:285px; object-fit:contain; border-radius:.49rem; }
+.thanksgiving-prep-photos { flex:1; min-width:0; display:grid; gap:clamp(.35rem,1vw,.7rem); }
+.thanksgiving-prep-photos img { display:block; width:100%; height:auto; aspect-ratio:1.1; object-fit:cover; object-position:50% 52%; border:1px solid #f9d28a62; border-radius:.55rem; }
+@media(max-width:650px) {
+ .home-feature-thanksgiving .home-feature-title { font-size:clamp(1.75rem,7vw,2.7rem); }
+ .home-feature-thanksgiving-art { padding:.65rem .65rem .45rem; }
+ .thanksgiving-photo-main img { max-height:clamp(8rem,39vw,12.5rem); }
+ .thanksgiving-prep-photos img { max-height:clamp(3.8rem,19vw,6.05rem); }
+ .home-feature-thanksgiving .home-feature-copy { padding-top:.26rem; }
+}
