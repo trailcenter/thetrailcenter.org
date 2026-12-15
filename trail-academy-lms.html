@@ -26,6 +26,32 @@
 .academy-partner-header strong{display:block;font-size:clamp(1.65rem,4vw,2.35rem);letter-spacing:.09em;line-height:1.1}
 .academy-partner-header span{display:block;margin-top:.35rem;font-size:.9rem;letter-spacing:.035em}
 .academy-partner-header small{display:block;margin-top:.7rem;color:#fff}
+
+.academy-guided{--guide-purple:#492777;display:grid;gap:.9rem;color:#2a2040;scroll-margin-top:1rem}
+.academy-guided .academy-partner-header{margin:0;padding:.8rem 1.1rem}
+.academy-guide-progress{background:#fff;border:1px solid #d9cce9;border-radius:12px;padding:.7rem 1rem}
+.academy-guide-progress p{margin:0 0 .4rem;font-weight:700;font-size:.92rem}
+.academy-guide-progress progress{display:block;width:100%;height:.55rem;appearance:none;border:0;border-radius:1rem;overflow:hidden;background:#e9dff4;accent-color:var(--guide-purple)}
+.academy-guide-progress progress::-webkit-progress-bar{background:#e9dff4}
+.academy-guide-progress progress::-webkit-progress-value{background:var(--guide-purple)}
+.academy-guide-progress progress::-moz-progress-bar{background:var(--guide-purple)}
+.academy-guide-card{background:linear-gradient(140deg,#fff 45%,#f7f2fe);border:1px solid #d9cce9;border-top:5px solid var(--guide-purple);border-radius:18px;padding:clamp(1rem,4vw,2rem);box-shadow:0 8px 22px #49277715}
+.academy-guide-card h3{line-height:1.16;margin:.4rem 0 .8rem;color:#322048;font-size:clamp(1.45rem,4.3vw,2.25rem);overflow-wrap:anywhere}
+.academy-guide-kicker{color:#542c80;font-weight:750;font-size:.82rem;margin:0;line-height:1.45}
+.academy-guide-card .academy-body{font-size:1rem;line-height:1.6;margin:0 0 .9rem;max-width:72ch}
+.academy-guide-card fieldset{min-width:0;border:0;padding:0;margin:.6rem 0}
+.academy-guide-card legend{font-weight:700;margin-bottom:.55rem}
+.academy-guide-card label{display:flex;gap:.65rem;align-items:flex-start;padding:.7rem .8rem;border:1px solid #d9cce9;background:#fff;border-radius:10px;margin-bottom:.45rem;cursor:pointer}
+.academy-guide-card label:focus-within,.academy-guide-card label:has(input:checked){border-color:#65399b;background:#f1e9fa}
+.academy-guide-card input{accent-color:var(--guide-purple);margin-top:.3rem}
+.academy-guide-actions{display:flex;gap:.65rem;flex-wrap:wrap;margin-top:.7rem}
+.academy-guide-actions .button.primary{background:var(--guide-purple);border-color:var(--guide-purple);color:#fff}
+.academy-guide-actions .button:disabled{opacity:.55;cursor:not-allowed}
+.academy-guide-hint{color:#473b59;margin:.55rem 0 0;font-size:.94rem}
+.academy-guide-mode{margin:0;padding:.45rem .85rem;background:#f5f0fc;border-radius:8px;color:#473b59}
+.academy-guide-card[data-feedback="correct"] .academy-guide-hint{color:#155440}
+.academy-guide-card[data-feedback="retry"] .academy-guide-hint{color:#733547}
+@media(prefers-reduced-motion:no-preference){.academy-guide-card{animation:academy-guide-enter .18s ease-out}@keyframes academy-guide-enter{from{opacity:.55;transform:translateY(5px)}to{opacity:1;transform:none}}}
 </style>
 </head>
 <body>
@@ -253,6 +279,100 @@ function makeAcademy(client, navigate){
    if(typeof brand.credit==='string'&&brand.credit.trim())banner.append(make('small',brand.credit.slice(0,160)));
    return banner;
  }
+
+ function supportsGuided(modules){
+   const all=modules?.flatMap(m=>m.blocks||[])||[];
+   return modules?.some(m=>m.guided===true)&&all.length>0&&all.every(b=>['content','quiz','simulation'].includes(b.kind));
+ }
+ function guidedLesson(target,info,modules,config){
+   const steps=modules.flatMap((mod,mi)=>(mod.blocks||[]).map((block,bi)=>({mod,mi,bi,b:block,key:block.id||mi+'-'+bi})));
+   let cursor=-1, serial=0, seen=new Set(config.completed||[]);
+   const firstIncomplete=()=>steps.findIndex(({key})=>!seen.has(key));
+   const current=v=>v===serial&&config.alive()&&target.isConnected;
+   const root=make('div',null,'academy-guided');
+   target.replaceChildren(root);
+   const banner=partnerHeader(modules);if(banner)root.append(banner);
+   if(config.preview)root.append(make('p','Learner preview · Nothing is saved and no enrollment is created.','academy-guide-mode'));
+   const progressBox=make('div',null,'academy-guide-progress'), progressLabel=make('p'), bar=make('progress');
+   bar.max=steps.length;bar.setAttribute('aria-label','Orientation progress');progressLabel.setAttribute('role','status');
+   progressBox.append(progressLabel,bar);root.append(progressBox);
+   const stage=make('div');root.append(stage);
+   const paint=()=>{bar.value=seen.size;progressLabel.textContent=seen.size+' of '+steps.length+' steps complete · '+Math.round(seen.size/steps.length*100)+'%';};
+   const end=()=>{serial++;config.onExit();};
+   const go=index=>{cursor=index;draw();};
+   function draw(){
+     const view=++serial;paint();
+     const card=make('article',null,'academy-guide-card'), title=make('h3');title.tabIndex=-1;
+     const kicker=make('p',null,'academy-guide-kicker');
+     card.append(kicker,title);
+     const hint=make('p',null,'academy-guide-hint');hint.setAttribute('role','status');
+     const controls=make('div',null,'academy-guide-actions');
+     stage.replaceChildren(card);
+     if(cursor<0){
+       kicker.textContent='NEW HIRE ORIENTATION';title.textContent=info.title;
+       card.append(make('p','Read one short screen at a time. At each “Your call” screen, choose an answer and check it. You’ll get feedback before you move on.','academy-body'));
+       card.append(make('p',config.preview?'Try it as a new hire would. This preview won’t update anyone’s completion.':'Use Back to review. Your completed steps are saved so you can leave and pick up where you stopped.','academy-body'));
+       controls.append(button(seen.size?(firstIncomplete()<0?'Review orientation':'Resume orientation'):'Start orientation',()=>go(Math.max(firstIncomplete(),0)),true),button(config.preview?'Back to editor':'Back to course catalog',end));
+       card.append(controls);
+     }else if(cursor===steps.length){
+       kicker.textContent='ORIENTATION COMPLETE';title.textContent='You’re ready for your next step';
+       card.append(make('p','Review your role-specific training plan with your supervisor. This orientation does not replace required training or policy review.','academy-body'));
+       controls.append(button(config.preview?'Back to editor':'Back to course catalog',end,true),button('Review last step',()=>go(steps.length-1)));
+       card.append(controls);
+     }else{
+       const {b,mod,mi,bi,key}=steps[cursor];
+       const decision=b.kind==='quiz'||b.kind==='simulation';
+       kicker.textContent='MODULE '+(mi+1)+' OF '+modules.length+' · '+mod.title+' / '+(decision?'YOUR CALL':'LESSON')+' '+(bi+1)+' OF '+mod.blocks.length;
+       title.textContent=b.title;
+       for(const p of (b.body||'').split(/\n\s*\n/))if(p.trim())card.append(make('p',p,'academy-body'));
+       card.append(hint,controls);
+       const back=button('Back',()=>go(cursor-1));
+       const next=button(cursor===steps.length-1?'Finish orientation':steps[cursor+1]?.mi!==mi?'Next module':'Next step',()=>{if(seen.has(key))go(cursor+1);},true);
+       controls.append(back,next);
+       const finish=()=>{seen.add(key);paint();next.disabled=false;};
+       if(decision){
+         const fieldset=make('fieldset'), legend=make('legend','Choose one answer'), options=[];
+         fieldset.append(legend);next.disabled=!seen.has(key);
+         const check=button('Check answer',async()=>{
+           const index=options.findIndex(x=>x.checked);if(index<0||!current(view))return;
+           check.disabled=true;options.forEach(x=>x.disabled=true);
+           try{
+             const result=config.preview?{done:index===Number(b.correct??0)}:await config.record(b,'answer',index);
+             if(!current(view))return;
+             if(result.done){card.dataset.feedback='correct';report(hint,'Correct. '+(b.feedback||'You can continue.'));finish();check.hidden=true;next.focus();}
+             else{card.dataset.feedback='retry';report(hint,'Try again. '+(b.retry||'Review the choices and pick the safest response.'));options.forEach(x=>x.disabled=false);check.disabled=false;options[index].focus();}
+           }catch{if(current(view)){report(hint,'Your answer didn’t save. Choose Check answer to try again.');options.forEach(x=>x.disabled=false);check.disabled=false;}}
+         });
+         check.disabled=true;
+         (b.choices||[]).forEach((option,i)=>{const x=make('input');x.type='radio';x.name='academy-guide-choice-'+view;x.value=String(i);x.onchange=()=>{check.disabled=false;};const y=make('label');y.append(x,make('span',option));options.push(x);fieldset.append(y);});
+         card.insertBefore(fieldset,hint);controls.insertBefore(check,next);
+         if(seen.has(key)){report(hint,'You already completed this check. '+(b.feedback||''));check.hidden=true;options.forEach(x=>x.disabled=true);}
+         else report(hint,'Select an answer, then choose Check answer.');
+       }else if(config.preview||seen.has(key)){
+         if(config.preview)next.onclick=()=>{finish();go(cursor+1);};
+       }else{
+         next.disabled=true;
+         const retry=button('Retry saving',()=>track());retry.hidden=true;controls.insertBefore(retry,next);let running=false;
+         async function track(){
+           if(running||!current(view))return;running=true;retry.hidden=true;report(hint,'Read this screen. Next unlocks automatically.');
+           try{
+             await config.record(b,'open');await new Promise(r=>setTimeout(r,5500));
+             if(!current(view))return;
+             const result=await config.record(b,'view');
+             if(!current(view))return;
+             if(!result.done)throw Error('Step not saved');
+             finish();report(hint,'Continue when you’re ready.');
+           }catch{if(current(view)){report(hint,'This step didn’t save. Choose Retry saving to continue.');retry.hidden=false;}}
+           finally{running=false;}
+         }
+         track();
+       }
+       controls.append(button(config.preview?'Exit preview':'Save and exit',end));
+     }
+     title.focus({preventScroll:true});root.scrollIntoView({block:'start'});
+   }
+   draw();
+ }
  async function loadOutline(id){return checked(await client.from('academy_course_outline').select('modules').eq('course_id',id).single()).modules;}
  function leave(){courseListeners.abort();revision++;grid.replaceChildren();pane.replaceChildren();editor.replaceChildren();pane.hidden=true;editor.hidden=true;by('academy-new').hidden=true;report(status,'');}
  function metadata(c){const list=make('ul',null,'academy-meta');[c.module_count+' '+(c.module_count===1?'module':'modules'),money(c.cents),c.minutes+' min'].forEach(t=>list.append(make('li',t)));return list;}
@@ -298,7 +418,13 @@ function makeAcademy(client, navigate){
        el.oninput=()=>update(el.value);label.append(el);parent.append(label);return el;
      }
      const act=(parent,label,func)=>parent.append(button(label,func));
-     const editHeader=make('div',null,'lms-catalog-head');editHeader.append(h,button('Close editor',()=>{editor.hidden=true;editor.replaceChildren();by('lms-catalog-title').focus();}));editor.append(editHeader);const banner=partnerHeader(model.modules);if(banner)editor.append(banner);editor.append(form);
+     const editHeader=make('div',null,'lms-catalog-head');editHeader.append(h,button('Close editor',()=>{editor.hidden=true;editor.replaceChildren();by('lms-catalog-title').focus();}));editor.append(editHeader);
+     if(supportsGuided(model.modules))editHeader.append(button('Preview as learner',()=>{
+       const ver=revision, data=JSON.parse(JSON.stringify(model.modules)), info={title:model.title};
+       editor.hidden=true;editor.replaceChildren();grid.hidden=true;pane.hidden=false;
+       guidedLesson(pane,info,data,{preview:true,alive:()=>ver===revision&&!pane.hidden,onExit:()=>{pane.hidden=true;pane.replaceChildren();grid.hidden=false;draw(true);}});
+     },true));
+     const banner=partnerHeader(model.modules);if(banner)editor.append(banner);editor.append(form);
      field(form,'Course title',model.title,v=>model.title=v,{required:true,max:120}); field(form,'Catalog description',model.summary,v=>model.summary=v,{area:true,max:600});
      const details=make('div',null,'academy-meta-fields');form.append(details);
      field(details,'Estimated minutes',model.minutes,v=>model.minutes=v,{type:'number',min:1,limit:6000,required:true});
@@ -645,7 +771,9 @@ function makeAcademy(client, navigate){
        });
        paint();h.focus();
      }
-     await progress();if(current())draw();
+     await progress();if(!current())return;
+     if(supportsGuided(outline))guidedLesson(pane,info,outline,{completed:[...statuses].filter(([,s])=>s.done).map(([id])=>id),alive:current,record,onExit:()=>navigate('#catalog')});
+     else draw();
    }catch{if(current()){pane.replaceChildren(make('p','This course could not be opened. Return to the catalog, then try again.'),button('Back to course catalog',()=>navigate('#catalog')));}}
  }
  return {catalog(user){grid.hidden=false;return catalog(user);},course,leave,valid:id=>uuid.test(id)};
