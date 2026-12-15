@@ -22,6 +22,10 @@
 .academy-replies{margin-left:clamp(.5rem,3vw,1.4rem);border-left:3px solid var(--border);padding-left:.65rem}
 .academy-video-check{border:2px solid var(--navy-2);background:var(--white);border-radius:12px;padding:1rem;margin-top:.75rem;scroll-margin-top:6.5rem}.academy-video-check h5{color:var(--navy);font-size:1.1rem;margin:0 0 .6rem}.academy-video-check:focus-within{border-color:var(--teal-dark)}.academy-post-form{margin:.65rem 0}.academy-post-form textarea{margin-bottom:.45rem}.academy-passage h5{margin:0 0 .35rem;color:var(--navy);font-size:1rem}
 #academy-outline [aria-current=step]{border-color:var(--navy-2);background:var(--cream)}.lms-catalog button:disabled{cursor:not-allowed;opacity:.65}
+.academy-partner-header{background:var(--academy-partner-bg,#492777);color:#fff;padding:1rem 1.25rem;border-radius:14px;margin:.75rem 0 1rem}
+.academy-partner-header strong{display:block;font-size:clamp(1.65rem,4vw,2.35rem);letter-spacing:.09em;line-height:1.1}
+.academy-partner-header span{display:block;margin-top:.35rem;font-size:.9rem;letter-spacing:.035em}
+.academy-partner-header small{display:block;margin-top:.7rem;color:#fff}
 </style>
 </head>
 <body>
@@ -240,6 +244,15 @@ function makeAcademy(client, navigate){
    if(['vimeo.com','www.vimeo.com','player.vimeo.com'].includes(u.hostname)){id=u.pathname.match(/^(?:\/video)?\/(\d+)\/?$/)?.[1];if(id)return 'https://player.vimeo.com/video/'+id;}
    return null;
  }
+ function partnerHeader(modules){
+   const brand=modules?.find(m=>m?.branding?.name)?.branding;
+   if(!brand||typeof brand.name!=='string'||!brand.name.trim())return null;
+   const banner=make('div',null,'academy-partner-header');
+   banner.append(make('strong',brand.name.slice(0,80)));
+   if(typeof brand.tagline==='string'&&brand.tagline.trim())banner.append(make('span',brand.tagline.slice(0,100)));
+   if(typeof brand.credit==='string'&&brand.credit.trim())banner.append(make('small',brand.credit.slice(0,160)));
+   return banner;
+ }
  async function loadOutline(id){return checked(await client.from('academy_course_outline').select('modules').eq('course_id',id).single()).modules;}
  function leave(){courseListeners.abort();revision++;grid.replaceChildren();pane.replaceChildren();editor.replaceChildren();pane.hidden=true;editor.hidden=true;by('academy-new').hidden=true;report(status,'');}
  function metadata(c){const list=make('ul',null,'academy-meta');[c.module_count+' '+(c.module_count===1?'module':'modules'),money(c.cents),c.minutes+' min'].forEach(t=>list.append(make('li',t)));return list;}
@@ -285,7 +298,7 @@ function makeAcademy(client, navigate){
        el.oninput=()=>update(el.value);label.append(el);parent.append(label);return el;
      }
      const act=(parent,label,func)=>parent.append(button(label,func));
-     const editHeader=make('div',null,'lms-catalog-head');editHeader.append(h,button('Close editor',()=>{editor.hidden=true;editor.replaceChildren();by('lms-catalog-title').focus();}));editor.append(editHeader,form);
+     const editHeader=make('div',null,'lms-catalog-head');editHeader.append(h,button('Close editor',()=>{editor.hidden=true;editor.replaceChildren();by('lms-catalog-title').focus();}));editor.append(editHeader);const banner=partnerHeader(model.modules);if(banner)editor.append(banner);editor.append(form);
      field(form,'Course title',model.title,v=>model.title=v,{required:true,max:120}); field(form,'Catalog description',model.summary,v=>model.summary=v,{area:true,max:600});
      const details=make('div',null,'academy-meta-fields');form.append(details);
      field(details,'Estimated minutes',model.minutes,v=>model.minutes=v,{type:'number',min:1,limit:6000,required:true});
@@ -606,7 +619,7 @@ function makeAcademy(client, navigate){
        courseListeners.abort();courseListeners=new AbortController();
        const view=++moduleView;pane.replaceChildren();labels=new Map();modLabels=[];
        const h=make('h3',info.title);h.tabIndex=-1;progressText=make('p');progressText.setAttribute('role','status');
-       pane.append(button('Back to course catalog',()=>navigate('#catalog')),h,make('p',info.summary),progressText);
+       pane.append(button('Back to course catalog',()=>navigate('#catalog')));const banner=partnerHeader(outline);if(banner)pane.append(banner);pane.append(h,make('p',info.summary),progressText);
        if(!outline.length){pane.append(make('p','Course materials are not available yet.'));return;}
        const nav=make('nav',null,'actions');nav.setAttribute('aria-label','Course modules');outline.forEach((m,n)=>{const b=button('',()=>{selected=n;draw();});if(n===selected)b.setAttribute('aria-current','step');nav.append(b);modLabels.push([b,m,n]);});pane.append(nav);
        const mod=outline[selected];pane.append(make('h4',mod.title));
