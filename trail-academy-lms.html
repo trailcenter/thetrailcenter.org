@@ -20,7 +20,7 @@
 #academy-outline>h3{margin-top:1rem}.academy-activity-status{font-size:.9rem;color:var(--navy-2);font-weight:800}
 .academy-post,.academy-passage{border:1px solid var(--border);border-radius:10px;padding:.85rem;margin:.7rem 0;background:var(--white)}
 .academy-replies{margin-left:clamp(.5rem,3vw,1.4rem);border-left:3px solid var(--border);padding-left:.65rem}
-.academy-post-form{margin:.65rem 0}.academy-post-form textarea{margin-bottom:.45rem}.academy-passage h5{margin:0 0 .35rem;color:var(--navy);font-size:1rem}
+.academy-video-check{border:2px solid var(--navy-2);background:var(--white);border-radius:12px;padding:1rem;margin-top:.75rem;scroll-margin-top:6.5rem}.academy-video-check h5{color:var(--navy);font-size:1.1rem;margin:0 0 .6rem}.academy-video-check:focus-within{border-color:var(--teal-dark)}.academy-post-form{margin:.65rem 0}.academy-post-form textarea{margin-bottom:.45rem}.academy-passage h5{margin:0 0 .35rem;color:var(--navy);font-size:1rem}
 #academy-outline [aria-current=step]{border-color:var(--navy-2);background:var(--cream)}.lms-catalog button:disabled{cursor:not-allowed;opacity:.65}
 </style>
 </head>
@@ -312,7 +312,21 @@ function makeAcademy(client, navigate){
            const before=blk.url||'';
            field(panel,'Tracked video URL (direct HTTPS MP4 or WebM)',blk.url,v=>{blk.url=v;if(before!==v)delete blk.id;},{type:'url',max:1200});
            field(panel,'Caption file URL (optional, HTTPS WebVTT)',blk.captions,v=>blk.captions=v,{type:'url',max:1200});
-           panel.append(make('p','Supply a direct MP4 or WebM to track playback. Learners must watch 90% of unique video time.'));
+           panel.append(make('p','Supply a direct MP4 or WebM to track playback. Learners must watch 90% and answer every video question correctly.'));
+           const checks=blk.checkpoints??(blk.checkpoints=[]);
+           checks.forEach((q,n)=>{
+             const card=make('fieldset',null,'academy-video-check');card.append(make('legend','Video question '+(n+1)));
+             const change=(fn,v)=>{fn(v);delete q.id;};
+             field(card,'Video time (seconds or mm:ss)',q.atText??q.at,v=>change(x=>{q.atText=x;},v),{required:true,max:8});
+             field(card,'Question',q.prompt,v=>change(x=>{q.prompt=x;},v),{area:true,required:true,max:1000});
+             q.choices.forEach((answer,i)=>field(card,'Choice '+(i+1),answer,v=>change(x=>{q.choices[i]=x;},v),{required:true,max:500}));
+             field(card,'Correct choice number',(q.correct??0)+1,v=>change(x=>{q.correct=Number(x)-1;},v),{type:'number',min:1,limit:q.choices.length,required:true});
+             field(card,'Feedback / explanation',q.feedback,v=>{q.feedback=v;},{area:true,max:1200});
+             if(q.choices.length<6)act(card,'Add choice',()=>{q.choices.push('');delete q.id;draw(true);});
+             if(q.choices.length>2)act(card,'Remove last choice',()=>{q.choices.pop();q.correct=Math.min(q.correct??0,q.choices.length-1);delete q.id;draw(true);});
+             act(card,'Remove video question',()=>{checks.splice(n,1);draw(true);});panel.append(card);
+           });
+           if(checks.length<20)act(panel,'Add timed video question',()=>{checks.push({atText:'',prompt:'',choices:['',''],correct:0,feedback:''});draw(true);});
          }
          if(blk.kind==='reflection')panel.append(make('p','Learners submit a class-visible reflection and reply to two different classmates. Do not ask for personal trauma or identify real cases.'));
          if(blk.kind==='quiz'||blk.kind==='simulation'){
@@ -339,9 +353,23 @@ function makeAcademy(client, navigate){
        if(model.published&&(!model.modules.length||model.modules.some(m=>!m.blocks.length))){report(feedback,'Add at least one activity to every module before publishing.');return;}
        if(model.published&&model.modules.some(m=>m.blocks.some(b=>b.kind==='video'&&(!https(b.url)||!(/\.(mp4|webm)$/i).test(https(b.url).pathname))))){report(feedback,'Every assigned video needs a direct HTTPS MP4 or WebM link before publishing.');return;}
        if(model.published&&model.modules.some(m=>m.blocks.some(b=>(b.kind==='content'||b.kind==='reflection'||b.kind==='reading')&&!b.body?.trim()&&!(b.kind==='reading'&&b.passages?.length)))){report(feedback,'Add the assigned text or discussion prompt before publishing.');return;}
-       if(new TextEncoder().encode(JSON.stringify(model.modules)).length>240000){report(feedback,'This shell is too large. Link to longer readings or videos.');return;}
+       function seconds(q){const t=String(q.atText??q.at??'').trim();if(/^\d+$/.test(t))return Number(t);const p=t.match(/^(\d{1,3}):([0-5]\d)$/);return p?Number(p[1])*60+Number(p[2]):NaN;}
+       const payload=JSON.parse(JSON.stringify(model.modules));
+       for(const mod of payload)for(const blk of mod.blocks){
+         if(blk.kind!=='video')continue;
+         const used=new Set();
+         for(const q of blk.checkpoints||[]){
+           const at=seconds(q);
+           if(!Number.isInteger(at)||at<2||at>=14400||used.has(at)||!q.prompt.trim()||q.choices.some(s=>!s.trim())||!Number.isInteger(q.correct)||q.correct<0||q.correct>=q.choices.length){
+             report(feedback,'Give each video question a distinct time (at least 2 seconds), a prompt, and a valid correct choice.');return;
+           }
+           q.at=at;delete q.atText;q.id=q.id||crypto.randomUUID();used.add(at);
+         }
+         blk.checkpoints?.sort((a,b)=>a.at-b.at);
+       }
+       if(new TextEncoder().encode(JSON.stringify(payload)).length>240000){report(feedback,'This shell is too large. Link to longer readings or videos.');return;}
        save.disabled=true;report(feedback,'Saving…');
-       try{checked(await client.rpc('academy_save_course',{course:model.id,name:model.title.trim(),blurb:model.summary.trim(),duration:Number(model.minutes),price:model.cents,is_live:model.published,outline:model.modules}));await catalog();report(status,model.published?'Course saved and published.':'Draft course shell saved.');by('lms-catalog-title').focus();}
+       try{checked(await client.rpc('academy_save_course',{course:model.id,name:model.title.trim(),blurb:model.summary.trim(),duration:Number(model.minutes),price:model.cents,is_live:model.published,outline:payload}));await catalog();report(status,model.published?'Course saved and published.':'Draft course shell saved.');by('lms-catalog-title').focus();}
        catch{report(feedback,'The course shell was not saved. Your changes are still in the editor.');}
        finally{save.disabled=false;}
      };
@@ -376,8 +404,10 @@ function makeAcademy(client, navigate){
      async function record(b,event,n=null,duration=null){
        const data=checked(await client.rpc('academy_track_activity',{arg_course:id,arg_activity:b.id,arg_event:event,arg_number:n,arg_duration:duration}));
        if(!current())return data;
-       if(data.done){statuses.set(b.id,{...statuses.get(b.id),done:true,watched_percent:data.percent});paint();progress().catch(()=>{});}
-       else if(data.percent!=null){statuses.set(b.id,{...statuses.get(b.id),watched_percent:data.percent});paint();}
+       if(b.kind==='video'){
+         if(data.percent!=null){statuses.set(b.id,{...statuses.get(b.id),watched_percent:data.percent});paint();}
+         if(data.done)progress().catch(()=>{});
+       }else if(data.done){statuses.set(b.id,{...statuses.get(b.id),done:true});paint();progress().catch(()=>{});}
        return data;
      }
      function observeLesson(b,section,view){
@@ -399,29 +429,112 @@ function makeAcademy(client, navigate){
        courseListeners.signal.addEventListener('abort',()=>{watcher.disconnect();clearTimeout(timer);},{once:true});
        watcher.observe(section);
      }
+
      function trackVideo(b,section,view){
-       const u=https(b.url);if(!u||!/\.(mp4|webm)$/i.test(u.pathname)){
+       const u=https(b.url);
+       if(!u||!/\.(mp4|webm)$/i.test(u.pathname)){
          section.append(make('p','This video does not have a tracked video file yet. Ask your instructor to add one.'));
          if(u)section.append(link('Open reference video',u.href));return;
        }
-       const v=make('video');v.controls=true;v.preload='metadata';v.playsInline=true;v.src=u.href;
+       const checkpoints=(Array.isArray(b.checkpoints)?b.checkpoints:[]).filter(q=>q.id&&Number.isInteger(q.at)&&q.at>=2).sort((a,b)=>a.at-b.at);
+       const v=make('video');v.controls=checkpoints.length===0;v.preload='metadata';v.playsInline=true;v.src=u.href;
        const captions=https(b.captions);
        if(captions){const t=make('track');t.kind='captions';t.label='English';t.srclang='en';t.src=captions.href;t.default=true;v.append(t);}
        section.append(v);
        const msg=make('p');msg.setAttribute('role','status');section.append(msg);
-       v.addEventListener('error',()=>{msg.textContent='This video did not load. Ask your instructor to check the video link.';});
-       let mark=0,waiting=false,queued=null;
-       async function tick(event){
-         if(!current()||view!==moduleView||document.hidden||!Number.isFinite(v.duration)||v.duration<1||statuses.get(b.id)?.done)return;
-         if(waiting){queued=event;return;}
-         waiting=true;mark=performance.now();
-         try{await record(b,event,v.currentTime,v.duration);msg.textContent='';}catch{msg.textContent='Playback progress could not be saved. Resume playback to try again.';}
-         finally{waiting=false;if(queued){const next=queued;queued=null;tick(next);}}
+       const count=make('p');if(checkpoints.length)section.append(count);
+       const card=make('div',null,'academy-video-check');card.hidden=true;section.append(card);
+       const alive=()=>current()&&view===moduleView&&v.isConnected;
+       const displayTime=n=>Math.floor(n/60)+':'+String(n%60).padStart(2,'0');
+       let answered=new Set(),pending=null,loaded=checkpoints.length===0,reposition=false,invalidTime=false,mark=0,chain=Promise.resolve();
+       const next=()=>checkpoints.find(q=>!answered.has(q.id));
+       function counter(){if(checkpoints.length)count.textContent=answered.size+' of '+checkpoints.length+' video questions answered.';}
+       counter();
+       async function answers(){
+         if(!checkpoints.length)return;
+         try{
+           const rows=checked(await client.from('academy_video_check_answers').select('check_id').eq('course_id',id).eq('activity_id',b.id));
+           if(!alive())return;
+           answered=new Set(rows.map(r=>r.check_id).filter(key=>checkpoints.some(q=>q.id===key)));
+           loaded=true;v.controls=true;counter();msg.replaceChildren();
+         }catch{if(alive())msg.replaceChildren(make('span','Video questions could not load. '),button('Retry loading questions',answers));}
        }
-       v.addEventListener('playing',()=>tick('start'));v.addEventListener('seeked',()=>tick('start'));
-       v.addEventListener('timeupdate',()=>{if(!v.paused&&!v.seeking&&performance.now()-mark>=7000)tick('watch');});
-       v.addEventListener('pause',()=>{if(!v.seeking)tick('watch');});v.addEventListener('ended',()=>tick('watch'));
-       document.addEventListener('visibilitychange',()=>{if(current()&&view===moduleView&&!document.hidden&&!v.paused)tick('start');},{signal:courseListeners.signal});
+       v.addEventListener('error',()=>{msg.textContent='This video did not load. Ask your instructor to check the video link.';});
+       v.addEventListener('loadedmetadata',()=>{
+         if(checkpoints.some(q=>q.at>=v.duration)){invalidTime=true;v.controls=false;report(msg,'A video question is timed after this video ends. Ask your instructor to adjust it.');}
+       });
+       function tick(event){
+         if(!alive()||document.hidden||!Number.isFinite(v.duration)||v.duration<1||statuses.get(b.id)?.done)return chain;
+         const at=v.currentTime,duration=v.duration;
+         mark=performance.now();
+         chain=chain.then(async()=>{if(!alive())return;
+           try{await record(b,event,at,duration);if(!pending&&!reposition&&!invalidTime)report(msg,'');}
+           catch{if(!pending&&alive())report(msg,'Playback progress could not be saved. Resume playback to try again.');}
+         });
+         return chain;
+       }
+       function rewind(q){
+         pending=null;card.hidden=true;card.replaceChildren();reposition=true;
+         v.currentTime=Math.max(0,q.at-4);
+         report(msg,'Play the marked section to answer the question at '+displayTime(q.at)+'.');
+       }
+       function showCheck(q){
+         pending=q;v.pause();const flushed=tick('watch');
+         card.hidden=false;card.replaceChildren();
+         const header=make('h5','Video question at '+displayTime(q.at));header.tabIndex=-1;card.append(header);
+         const f=make('form'), field=make('fieldset');field.append(make('legend',q.prompt));
+         let chosen=null;
+         (q.choices||[]).forEach((answer,i)=>{
+           const l=make('label',answer), a=make('input');a.type='radio';a.required=true;a.name='video-'+b.id+'-'+q.id;a.onchange=()=>{chosen=i;};l.prepend(a);field.append(l);
+         });
+         const submit=make('button','Check answer','button primary');submit.type='submit';
+         const result=make('p');result.setAttribute('role','status');f.append(field,submit,result);card.append(f);
+         f.onsubmit=async ev=>{
+           ev.preventDefault();if(chosen===null||!alive()||pending!==q)return;
+           submit.disabled=true;report(result,'Checking…');
+           try{
+             await flushed;
+             const out=checked(await client.rpc('academy_answer_video_checkpoint',{arg_course:id,arg_activity:b.id,arg_checkpoint:q.id,arg_choice:chosen}));
+             if(!alive()||pending!==q)return;
+             if(out.needs_playback){
+               report(result,'Play the few seconds before this question so the LMS can record the viewing.');
+               if(!card.querySelector('.academy-replay')){
+                 const r=button('Replay the lead-in',()=>{rewind(q);v.play().catch(()=>{});});r.classList.add('academy-replay');card.append(r);
+               }
+             }else if(out.requires_previous){
+               report(result,'An earlier question is still open. Reload the course to see the current progress.');
+             }else if(!out.correct){
+               report(result,'Not quite. '+(out.feedback||'Review the question and try again.'));
+             }else{
+               answered.add(q.id);counter();progress().catch(()=>{});
+               card.replaceChildren(header,make('p','Correct. '+(out.feedback||'')),button('Continue video',()=>{pending=null;card.hidden=true;card.replaceChildren();v.focus();v.play().catch(()=>{});},true));
+               card.querySelector('button')?.focus();
+             }
+           }catch{if(alive())report(result,'The answer could not be saved. Please try again.');}
+           finally{submit.disabled=false;}
+         };
+         header.focus();
+       }
+       v.addEventListener('playing',()=>{
+         if(!loaded||pending||invalidTime){v.pause();return;}
+         const q=next(); if(q&&v.currentTime>q.at+0.25){rewind(q);return;}
+         tick('start');
+       });
+       v.addEventListener('seeked',()=>{
+         if(!loaded||invalidTime)return;
+         if(pending){v.pause();return;}
+         const q=next();if(!reposition&&q&&v.currentTime>=q.at){rewind(q);return;}
+         reposition=false;tick('start');
+       });
+       v.addEventListener('timeupdate',()=>{
+         if(!loaded||invalidTime||pending||v.paused||v.seeking||reposition||document.hidden)return;
+         const q=next();if(q&&v.currentTime>=q.at){showCheck(q);return;}
+         if(performance.now()-mark>=7000)tick('watch');
+       });
+       v.addEventListener('pause',()=>{if(loaded&&!v.seeking&&!pending&&!reposition)tick('watch');});
+       v.addEventListener('ended',()=>{if(!pending){const q=next();if(q&&v.duration>q.at)showCheck(q);else tick('watch');}});
+       document.addEventListener('visibilitychange',()=>{if(alive()&&!document.hidden&&!v.paused)tick('start');},{signal:courseListeners.signal});
+       answers();
      }
      async function social(b,section,view){
        const notes=make('div'), message=make('p');message.setAttribute('role','status');
