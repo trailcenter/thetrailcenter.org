@@ -404,7 +404,7 @@ function makeAcademy(client, navigate){
   history.replaceState(null,'',LANDING);
   if(!/^[A-Za-z0-9_-]{32,160}$/.test(inviteToken||''))inviteToken=null;
  }
- const EMAIL_READY=false; // Turn on only after SMTP and both redirect URLs are verified.
+ const EMAIL_READY=true; // Verified signup confirmation and password reset through the Academy mail sender.
  function mode(n,reset=true){forms.forEach((f,i)=>{f.hidden=i!==n;});inviteStart.hidden=n!==4;$('lms-login-title').textContent=n===4?'Finish setting up your Academy account':titles[n];if(reset)msg.textContent='';}
  $('lms-create').onclick=()=>{mode(1);if(!EMAIL_READY)msg.textContent='Account confirmation email is not available yet. Contact TRAIL Academy for help.';};$('lms-forgot').onclick=()=>{mode(2);if(!EMAIL_READY)msg.textContent='Automated password reset email is not available yet. Contact TRAIL Academy for help.';};
  for(const back of document.querySelectorAll('.lms-back'))back.onclick=()=>mode(0);
