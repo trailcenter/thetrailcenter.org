@@ -17,7 +17,11 @@
 .academy-edit-module,.academy-activity{padding:1rem;border:1px solid var(--border);border-radius:12px;margin:1rem 0;background:var(--cream)}
 .academy-edit-module h4,.academy-activity h4,#academy-outline h4{color:var(--navy);margin:0 0 .5rem;font-size:1.17rem}.academy-body{white-space:pre-wrap;overflow-wrap:anywhere}
 #academy-outline iframe,#academy-outline video{display:block;width:min(100%,720px);aspect-ratio:16/9;border:0;background:var(--navy);border-radius:8px}
-#academy-outline>h3{margin-top:1rem}#academy-outline [aria-current=step]{border-color:var(--navy-2);background:var(--cream)}.lms-catalog button:disabled{cursor:not-allowed;opacity:.65}
+#academy-outline>h3{margin-top:1rem}.academy-activity-status{font-size:.9rem;color:var(--navy-2);font-weight:800}
+.academy-post,.academy-passage{border:1px solid var(--border);border-radius:10px;padding:.85rem;margin:.7rem 0;background:var(--white)}
+.academy-replies{margin-left:clamp(.5rem,3vw,1.4rem);border-left:3px solid var(--border);padding-left:.65rem}
+.academy-post-form{margin:.65rem 0}.academy-post-form textarea{margin-bottom:.45rem}.academy-passage h5{margin:0 0 .35rem;color:var(--navy);font-size:1rem}
+#academy-outline [aria-current=step]{border-color:var(--navy-2);background:var(--cream)}.lms-catalog button:disabled{cursor:not-allowed;opacity:.65}
 </style>
 </head>
 <body>
@@ -219,10 +223,10 @@ function clearLearner(){progressKey='';state={lang:0,passed:[]};i=0;result=null;
 
 function makeAcademy(client, navigate){
  const by=id=>document.getElementById(id), grid=by('lms-items'), editor=by('academy-editor'), pane=by('academy-outline'), status=by('academy-status');
- const types={content:'Written lesson',reading:'Reading',video:'Video',quiz:'Quiz',reflection:'Reflection check',simulation:'Simulation activity'};
+ const types={content:'Written lesson',reading:'Reading and annotation',video:'Tracked video',quiz:'Quiz',reflection:'Reflection discussion',simulation:'Simulation activity'};
  const money=n=>n?new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(n/100):'Free';
  const uuid=/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
- let revision=0;
+ let revision=0,courseListeners=new AbortController();
  const make=(tag,value,cls)=>{const e=document.createElement(tag);if(value!=null)e.textContent=value;if(cls)e.className=cls;return e;};
  const button=(name,f,primary=false)=>{const b=make('button',name,'button '+(primary?'primary':'lms-light'));b.type='button';b.onclick=f;return b;};
  const checked=r=>{if(r.error)throw r.error;return r.data;};
@@ -237,7 +241,7 @@ function makeAcademy(client, navigate){
    return null;
  }
  async function loadOutline(id){return checked(await client.from('academy_course_outline').select('modules').eq('course_id',id).single()).modules;}
- function leave(){revision++;grid.replaceChildren();pane.replaceChildren();editor.replaceChildren();pane.hidden=true;editor.hidden=true;by('academy-new').hidden=true;report(status,'');}
+ function leave(){courseListeners.abort();revision++;grid.replaceChildren();pane.replaceChildren();editor.replaceChildren();pane.hidden=true;editor.hidden=true;by('academy-new').hidden=true;report(status,'');}
  function metadata(c){const list=make('ul',null,'academy-meta');[c.module_count+' '+(c.module_count===1?'module':'modules'),money(c.cents),c.minutes+' min'].forEach(t=>list.append(make('li',t)));return list;}
  async function catalog(user){
    leave();const token=revision;
@@ -299,7 +303,18 @@ function makeAcademy(client, navigate){
          const panel=make('fieldset');panel.append(make('legend',(j+1)+'. '+types[blk.kind]));
          field(panel,'Activity title',blk.title,v=>blk.title=v,{required:true,max:120});
          field(panel,blk.kind==='content'?'Lesson text':'Instructions or prompt',blk.body,v=>blk.body=v,{area:true,max:12000});
-         if(blk.kind==='reading'||blk.kind==='video')field(panel,blk.kind==='reading'?'Reading URL (optional, HTTPS)':'Video URL (YouTube, Vimeo, or HTTPS MP4/WebM)',blk.url,v=>blk.url=v,{type:'url',max:1200});
+         if(blk.kind==='reading'){
+           field(panel,'Source reading URL (optional, HTTPS)',blk.url,v=>blk.url=v,{type:'url',max:1200});
+           field(panel,'Annotatable passages (separate with a blank line)',(blk.passages||[]).join('\n\n'),v=>blk.passages=v.split(/\n\s*\n/).map(x=>x.trim()).filter(Boolean).slice(0,100),{area:true,max:18000});
+           panel.append(make('p','Add excerpts you have permission to share or write your own reading passages. A class annotation completes the reading activity.'));
+         }
+         if(blk.kind==='video'){
+           const before=blk.url||'';
+           field(panel,'Tracked video URL (direct HTTPS MP4 or WebM)',blk.url,v=>{blk.url=v;if(before!==v)delete blk.id;},{type:'url',max:1200});
+           field(panel,'Caption file URL (optional, HTTPS WebVTT)',blk.captions,v=>blk.captions=v,{type:'url',max:1200});
+           panel.append(make('p','Supply a direct MP4 or WebM to track playback. Learners must watch 90% of unique video time.'));
+         }
+         if(blk.kind==='reflection')panel.append(make('p','Learners submit a class-visible reflection and reply to two different classmates. Do not ask for personal trauma or identify real cases.'));
          if(blk.kind==='quiz'||blk.kind==='simulation'){
            const opts=blk.choices??(blk.choices=['','']);
            opts.forEach((answer,n)=>field(panel,'Choice '+(n+1),answer,v=>opts[n]=v,{required:true,max:500}));
@@ -321,7 +336,9 @@ function makeAcademy(client, navigate){
      form.onsubmit=async e=>{
        e.preventDefault();
        if(!model.title.trim()||model.modules.some(m=>!m.title.trim()||m.blocks.some(b=>!b.title.trim()||(b.url&&!https(b.url))||((b.kind==='quiz'||b.kind==='simulation')&&(!b.body.trim()||b.choices.some(x=>!x.trim())||!Number.isInteger(b.correct??0)))))){report(feedback,'Fill in the required titles, questions and choices. Use HTTPS for links.');return;}
-       if(model.published&&!model.modules.length){report(feedback,'Add a module before publishing.');return;}
+       if(model.published&&(!model.modules.length||model.modules.some(m=>!m.blocks.length))){report(feedback,'Add at least one activity to every module before publishing.');return;}
+       if(model.published&&model.modules.some(m=>m.blocks.some(b=>b.kind==='video'&&(!https(b.url)||!(/\.(mp4|webm)$/i).test(https(b.url).pathname))))){report(feedback,'Every assigned video needs a direct HTTPS MP4 or WebM link before publishing.');return;}
+       if(model.published&&model.modules.some(m=>m.blocks.some(b=>(b.kind==='content'||b.kind==='reflection'||b.kind==='reading')&&!b.body?.trim()&&!(b.kind==='reading'&&b.passages?.length)))){report(feedback,'Add the assigned text or discussion prompt before publishing.');return;}
        if(new TextEncoder().encode(JSON.stringify(model.modules)).length>240000){report(feedback,'This shell is too large. Link to longer readings or videos.');return;}
        save.disabled=true;report(feedback,'Saving…');
        try{checked(await client.rpc('academy_save_course',{course:model.id,name:model.title.trim(),blurb:model.summary.trim(),duration:Number(model.minutes),price:model.cents,is_live:model.published,outline:model.modules}));await catalog();report(status,model.published?'Course saved and published.':'Draft course shell saved.');by('lms-catalog-title').focus();}
@@ -332,52 +349,178 @@ function makeAcademy(client, navigate){
    }
    draw(true);
  }
+
  async function course(id){
    leave();const token=revision;grid.hidden=true;pane.hidden=false;pane.append(make('p','Loading course…'));
    try{
-     const [courseRow,outline,record]=await Promise.all([client.from('academy_catalog').select('id,title,summary').eq('id',id).single(),loadOutline(id),client.from('academy_enrollments').select('completed').eq('course_id',id).maybeSingle()]);
+     const [courseRow,outline,enrollment]=await Promise.all([client.from('academy_catalog').select('id,title,summary').eq('id',id).single(),loadOutline(id),client.from('academy_enrollments').select('course_id').eq('course_id',id).maybeSingle()]);
      if(token!==revision)return;
-     const info=checked(courseRow),row=checked(record);if(!row)throw Error('Not enrolled');
-     let done=new Set(row.completed),selected=0;
+     const info=checked(courseRow);if(!checked(enrollment))throw Error('Not enrolled');
+     let selected=0,statuses=new Map(), moduleView=0, progressText, labels=new Map(), modLabels=[], progressSeq=0;
+     const current=()=>token===revision;
+     function paint(){
+       if(!current()||!progressText)return;
+       const complete=outline.map(m=>m.blocks.length>0&&m.blocks.every(b=>statuses.get(b.id)?.done));
+       progressText.textContent=complete.filter(Boolean).length+' of '+outline.length+' modules complete. Completion updates automatically.';
+       modLabels.forEach(([x,m,n])=>{x.textContent=(n+1)+'. '+m.title+(complete[n]?' ✓':'');});
+       labels.forEach(([x,b])=>{
+         const s=statuses.get(b.id);
+         x.textContent=s?.done?'Complete':b.kind==='reflection'?(s?.own_post?'Posted':'Post your reflection')+' · '+Math.min(2,s?.peer_replies||0)+' of 2 classmates replied to':b.kind==='video'?(s?.watched_percent||0)+'% watched · 90% required':b.kind==='reading'?'Add a class annotation to complete':'Not complete';
+       });
+     }
+     async function progress(){
+       const serial=++progressSeq;
+       const rs=checked(await client.rpc('academy_activity_status',{arg_course:id}));
+       if(current()&&serial===progressSeq){statuses=new Map(rs.map(x=>[x.activity_id,x]));paint();}
+     }
+     async function record(b,event,n=null,duration=null){
+       const data=checked(await client.rpc('academy_track_activity',{arg_course:id,arg_activity:b.id,arg_event:event,arg_number:n,arg_duration:duration}));
+       if(!current())return data;
+       if(data.done){statuses.set(b.id,{...statuses.get(b.id),done:true,watched_percent:data.percent});paint();progress().catch(()=>{});}
+       else if(data.percent!=null){statuses.set(b.id,{...statuses.get(b.id),watched_percent:data.percent});paint();}
+       return data;
+     }
+     function observeLesson(b,section,view){
+       if(statuses.get(b.id)?.done)return;
+       let attempt=0,timer,completed=false;
+       const watcher=new IntersectionObserver(async entries=>{
+         if(!current()||view!==moduleView||!section.isConnected){watcher.disconnect();return;}
+         const thisAttempt=++attempt;clearTimeout(timer);
+         if(completed||document.hidden||!entries.some(e=>e.isIntersecting))return;
+         try{await record(b,'open');}catch{return;}
+         if(thisAttempt!==attempt||!current()||view!==moduleView||!section.isConnected)return;
+         timer=setTimeout(async()=>{
+           if(thisAttempt!==attempt||!current()||view!==moduleView||!section.isConnected||document.hidden)return;
+           const rect=section.getBoundingClientRect();
+           if(rect.bottom<=0||rect.top>=innerHeight)return;
+           try{completed=(await record(b,'view')).done;if(completed)watcher.disconnect();}catch{}
+         },6500);
+       },{threshold:0.12});
+       courseListeners.signal.addEventListener('abort',()=>{watcher.disconnect();clearTimeout(timer);},{once:true});
+       watcher.observe(section);
+     }
+     function trackVideo(b,section,view){
+       const u=https(b.url);if(!u||!/\.(mp4|webm)$/i.test(u.pathname)){
+         section.append(make('p','This video does not have a tracked video file yet. Ask your instructor to add one.'));
+         if(u)section.append(link('Open reference video',u.href));return;
+       }
+       const v=make('video');v.controls=true;v.preload='metadata';v.playsInline=true;v.src=u.href;
+       const captions=https(b.captions);
+       if(captions){const t=make('track');t.kind='captions';t.label='English';t.srclang='en';t.src=captions.href;t.default=true;v.append(t);}
+       section.append(v);
+       const msg=make('p');msg.setAttribute('role','status');section.append(msg);
+       v.addEventListener('error',()=>{msg.textContent='This video did not load. Ask your instructor to check the video link.';});
+       let mark=0,waiting=false,queued=null;
+       async function tick(event){
+         if(!current()||view!==moduleView||document.hidden||!Number.isFinite(v.duration)||v.duration<1||statuses.get(b.id)?.done)return;
+         if(waiting){queued=event;return;}
+         waiting=true;mark=performance.now();
+         try{await record(b,event,v.currentTime,v.duration);msg.textContent='';}catch{msg.textContent='Playback progress could not be saved. Resume playback to try again.';}
+         finally{waiting=false;if(queued){const next=queued;queued=null;tick(next);}}
+       }
+       v.addEventListener('playing',()=>tick('start'));v.addEventListener('seeked',()=>tick('start'));
+       v.addEventListener('timeupdate',()=>{if(!v.paused&&!v.seeking&&performance.now()-mark>=7000)tick('watch');});
+       v.addEventListener('pause',()=>{if(!v.seeking)tick('watch');});v.addEventListener('ended',()=>tick('watch'));
+       document.addEventListener('visibilitychange',()=>{if(current()&&view===moduleView&&!document.hidden&&!v.paused)tick('start');},{signal:courseListeners.signal});
+     }
+     async function social(b,section,view){
+       const notes=make('div'), message=make('p');message.setAttribute('role','status');
+       const name=b.kind==='reflection'?'Refresh discussion':'Refresh annotations';
+       section.append(button(name,load),message,notes);
+       let me=null,busy=false;
+       function form(label,parent,passage){
+         const f=make('form',null,'academy-post-form');const l=make('label',label);const input=make('textarea');
+         input.required=true;input.minLength=15;input.maxLength=4000;l.append(input);f.append(l);
+         const post=make('button',parent?'Post reply':passage!=null?'Post annotation':'Post reflection','button primary');post.type='submit';f.append(post);
+         f.onsubmit=async ev=>{
+           ev.preventDefault();const body=input.value.trim();if(body.length<15){report(message,'Write at least 15 characters.');return;}post.disabled=true;
+           try{checked(await client.rpc('academy_class_post',{arg_course:id,arg_activity:b.id,arg_parent:parent||null,arg_passage:passage??null,arg_body:body}));report(message,'Posted to your class.');await load();}
+           catch(e){report(message,e.code==='23505'?'You already posted in this spot. Refresh to see it.':'Your response was not posted. Try again.');}
+           finally{post.disabled=false;}
+         };
+         return f;
+       }
+       function entry(p){
+         const box=make('article',null,'academy-post');box.append(make('strong',p.author_id===me?'You':'Classmate '+p.author_id.slice(0,6).toUpperCase()),make('p',p.body,'academy-body'));return box;
+       }
+       async function load(){
+         if(busy)return;busy=true;
+         try{
+           const account=me?null:await client.auth.getUser();
+           if(account)me=checked(account)?.user?.id;
+           const posts=[];
+           for(let offset=0;current()&&view===moduleView;offset+=100){
+             const page=checked(await client.from('academy_learning_posts').select('id,author_id,parent_id,passage,excerpt,body').eq('course_id',id).eq('activity_id',b.id).order('created_at',{ascending:true}).order('id',{ascending:true}).range(offset,offset+99));
+             posts.push(...page);if(page.length<100)break;
+           }
+           if(!current()||view!==moduleView||!notes.isConnected)return;
+           notes.replaceChildren();
+           if(b.kind==='reflection'){
+             notes.append(make('p','Your post and replies are visible to enrolled classmates and Academy editors. Post your reflection, then reply to two different classmates. Use fictional or de-identified examples; don’t share personal or case details.'));
+             const own=posts.some(p=>p.author_id===me&&!p.parent_id);
+             if(!own)notes.append(form('Your class reflection',null,null));
+             const originals=posts.filter(p=>!p.parent_id);
+             if(!originals.length)notes.append(make('p','No one has posted yet.'));
+             else for(const p of originals){
+               const thread=entry(p), replies=posts.filter(r=>r.parent_id===p.id);
+               if(replies.length){const list=make('div',null,'academy-replies');replies.forEach(r=>list.append(entry(r)));thread.append(list);}
+               if(own&&p.author_id!==me&&!replies.some(a=>a.author_id===me)){
+                 const reveal=button('Reply',()=>reveal.replaceWith(form('Reply to this classmate',p.id,null)));thread.append(reveal);
+               }
+               notes.append(thread);
+             }
+           }else{
+             const passages=Array.isArray(b.passages)&&b.passages.length?b.passages:[b.body||''];
+             notes.append(make('p','Class annotations are visible to enrolled classmates and Academy editors. Add a note tied to a passage to complete this reading activity. Do not include personal details.'));
+             passages.forEach((txt,i)=>{
+               if(!txt.trim())return;
+               const block=make('section',null,'academy-passage');block.append(make('h5','Passage '+(i+1)),make('p',txt,'academy-body'));
+               const here=posts.filter(p=>p.passage===i);
+               for(const p of here){const item=entry(p);if(p.excerpt&&p.excerpt!==txt)item.append(make('p','Earlier passage: '+p.excerpt,'academy-body'));block.append(item);}
+               if(!here.some(p=>p.author_id===me)){
+                 const reveal=button('Annotate passage '+(i+1),()=>reveal.replaceWith(form('Your annotation for passage '+(i+1),null,i)));block.append(reveal);
+               }
+               notes.append(block);
+             });
+           }
+           await progress();
+         }catch{report(message,'Class posts could not load. Try Refresh.');}
+         finally{busy=false;}
+       }
+       await load();
+     }
      function draw(){
-       const ready=new Set();pane.replaceChildren();
-       const h=make('h3',info.title);h.tabIndex=-1;pane.append(button('Back to course catalog',()=>navigate('#catalog')),h,make('p',info.summary),make('p',done.size+' of '+outline.length+' modules complete.'));
+       courseListeners.abort();courseListeners=new AbortController();
+       const view=++moduleView;pane.replaceChildren();labels=new Map();modLabels=[];
+       const h=make('h3',info.title);h.tabIndex=-1;progressText=make('p');progressText.setAttribute('role','status');
+       pane.append(button('Back to course catalog',()=>navigate('#catalog')),h,make('p',info.summary),progressText);
        if(!outline.length){pane.append(make('p','Course materials are not available yet.'));return;}
-       const nav=make('nav',null,'actions');nav.setAttribute('aria-label','Course modules');outline.forEach((m,n)=>{const b=button((n+1)+'. '+m.title+(done.has(n)?' ✓':''),()=>{selected=n;draw();});if(n===selected)b.setAttribute('aria-current','step');nav.append(b);});pane.append(nav);
+       const nav=make('nav',null,'actions');nav.setAttribute('aria-label','Course modules');outline.forEach((m,n)=>{const b=button('',()=>{selected=n;draw();});if(n===selected)b.setAttribute('aria-current','step');nav.append(b);modLabels.push([b,m,n]);});pane.append(nav);
        const mod=outline[selected];pane.append(make('h4',mod.title));
        if(!mod.blocks.length)pane.append(make('p','Materials for this module are coming soon.'));
        mod.blocks.forEach((b,n)=>{
-         const section=make('section',null,'academy-activity');section.append(make('span',types[b.kind]||'Activity','academy-badge'),make('h4',b.title),make('p',b.body||'','academy-body'));
+         const section=make('section',null,'academy-activity');const statusLabel=make('p',null,'academy-activity-status');labels.set(b.id,[statusLabel,b]);
+         section.append(make('span',types[b.kind]||'Activity','academy-badge'),make('h4',b.title),statusLabel);
+         if(b.kind!=='reading')section.append(make('p',b.body||'','academy-body'));
+         else if(Array.isArray(b.passages)&&b.passages.length)section.append(make('p',b.body||'','academy-body'));
          const u=https(b.url);
-         if(b.kind==='reading'&&u)section.append(link('Open reading',u.href));
-         if(b.kind==='video'&&u){
-           const embed=videoURL(u.href); if(embed){
-             const play=button('Load video',()=>{const f=make('iframe');f.title=b.title;f.src=embed;f.allowFullscreen=true;f.referrerPolicy='no-referrer';f.loading='lazy';play.replaceWith(f);});
-             section.append(play);
-           }else if(/\.(mp4|webm)$/i.test(u.pathname)){const v=make('video');v.controls=true;v.preload='none';v.src=u.href;section.append(v);}
-           else section.append(link('Open video',u.href));
-         }
-         if(b.kind==='reflection'){
-           const f=make('label','Write a brief response for yourself. It won’t be submitted or stored.');const t=make('textarea');t.maxLength=3000;t.oninput=()=>{if(t.value.trim())ready.add(n);else ready.delete(n);};f.append(t);section.append(f);
-         }
-         if(b.kind==='quiz'||b.kind==='simulation'){
+         if(b.kind==='reading'&&u)section.append(link('Open source reading',u.href));
+         pane.append(section);
+         if(b.kind==='reading'||b.kind==='reflection')social(b,section,view);
+         else if(b.kind==='video')trackVideo(b,section,view);
+         else if(b.kind==='content')observeLesson(b,section,view);
+         else if(b.kind==='quiz'||b.kind==='simulation'){
            const f=make('fieldset');f.append(make('legend','Choose one response'));
            const check=make('p');check.setAttribute('role','status');
-           (b.choices||[]).forEach((option,j)=>{const a=make('input');a.type='radio';a.name='q-'+selected+'-'+n;a.onchange=()=>{if(j===(b.correct??0))ready.add(n);else ready.delete(n);report(check,j===(b.correct??0)?'Correct. '+(b.feedback||''):'Not quite. '+(b.feedback||'Review the prompt and try again.'));};const l=make('label',option);l.prepend(a);f.append(l);});section.append(f,check);
+           (b.choices||[]).forEach((option,j)=>{const a=make('input');a.type='radio';a.name='q-'+selected+'-'+n;
+             a.onchange=async()=>{try{const p=await record(b,'answer',j);report(check,p.done?'Correct. '+(b.feedback||''):'Not quite. Review the lesson, then try again.');}catch{report(check,'Your answer could not be saved. Try again.');}};
+             const l=make('label',option);l.prepend(a);f.append(l);});section.append(f,check);
          }
-         pane.append(section);
        });
-       const message=make('p');message.setAttribute('role','status');
-       const index=selected;const complete=button(done.has(index)?'Module complete':'Mark module complete',async()=>{
-         if(mod.blocks.some((b,n)=>['reflection','quiz','simulation'].includes(b.kind)&&!ready.has(n))){report(message,'Finish each reflection and answer each question correctly first.');return;}
-         complete.disabled=true;const next=[...new Set([...done,index])];
-         try{checked(await client.from('academy_enrollments').update({completed:next}).eq('course_id',id).select('completed').single());if(token===revision){done=new Set(next);draw();}}
-         catch{complete.disabled=false;report(message,'Progress could not be saved. Try again.');}
-       },true);complete.disabled=done.has(index)||!mod.blocks.length;
-       pane.append(complete,message);h.focus();
+       paint();h.focus();
      }
-     draw();
-   }catch{if(token===revision){pane.replaceChildren(make('p','This course could not be opened. Enroll from the catalog first.'),button('Back to course catalog',()=>navigate('#catalog')));}}
+     await progress();if(current())draw();
+   }catch{if(current()){pane.replaceChildren(make('p','This course could not be opened. Return to the catalog, then try again.'),button('Back to course catalog',()=>navigate('#catalog')));}}
  }
  return {catalog(user){grid.hidden=false;return catalog(user);},course,leave,valid:id=>uuid.test(id)};
 }
