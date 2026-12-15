@@ -137,6 +137,14 @@
 .academy-reset-button{border-style:dashed}
 .academy-reset-notice{margin:.3rem 0;color:#3b2855;font-size:.88rem}
 .academy-reset-notice:empty{display:none}
+
+.academy-trail-credit-wrap{display:contents}
+.academy-guided-casa[data-screen="welcome"][data-tone="0"] .academy-casa-lockup{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(.5rem,3vw,1.75rem);align-items:center;padding:clamp(.65rem,2vw,1.2rem) clamp(.8rem,3vw,1.7rem);background:#fbf4fa;border:1px solid #e9d6e8;border-bottom:3px solid #85257f;color:#291338;isolation:isolate}
+.academy-guided-casa[data-screen="welcome"][data-tone="0"] .academy-casa-mark-color{display:block}
+.academy-guided-casa[data-screen="welcome"][data-tone="0"] .academy-casa-mark-white{display:none}
+.academy-guided-casa[data-screen="welcome"] .academy-casa-marks{width:min(100%,202px);min-width:0}
+.academy-guided-casa[data-screen="welcome"] .academy-trail-credit-wrap{display:block;position:relative;justify-self:end;width:min(100%,clamp(137px,25vw,247px));aspect-ratio:1.3;overflow:hidden;mix-blend-mode:multiply}
+.academy-guided-casa[data-screen="welcome"] .academy-trail-credit-wrap .academy-trail-credit-mark{position:absolute;display:block;inset-block-start:-22.2%;inset-inline-start:-9.5%;width:119%;max-width:none;height:auto;margin:0;padding:0;border:0;border-radius:0;background:transparent}
 </style>
 </head>
 <body>
@@ -373,7 +381,8 @@ function makeAcademy(client, navigate){
      banner.append(logos);
      const mark=make('img',null,'academy-trail-credit-mark');
      mark.src='assets/trail-center-logo.png';mark.alt='Developed by The TRAIL Center';mark.decoding='async';
-     banner.append(mark);
+     const credit=make('div',null,'academy-trail-credit-wrap');
+     credit.append(mark);banner.append(credit);
      return banner;
    }
    banner.append(make('strong',brand.name.slice(0,80)));
@@ -450,6 +459,7 @@ function makeAcademy(client, navigate){
    const go=index=>{cursor=index;draw();};
    function draw(){
      const view=++serial;paint();root.dataset.tone=String(cursor>=0&&cursor<steps.length?steps[cursor].mi%5:0);
+     root.dataset.screen=cursor<0?'welcome':cursor===steps.length?'complete':'lesson';
      const card=make('article',null,'academy-guide-card'), title=make('h3');title.tabIndex=-1;
      const kicker=make('p',null,'academy-guide-kicker');
      card.append(kicker,title);
