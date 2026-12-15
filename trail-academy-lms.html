@@ -52,6 +52,46 @@
 .academy-guide-card[data-feedback="correct"] .academy-guide-hint{color:#155440}
 .academy-guide-card[data-feedback="retry"] .academy-guide-hint{color:#733547}
 @media(prefers-reduced-motion:no-preference){.academy-guide-card{animation:academy-guide-enter .18s ease-out}@keyframes academy-guide-enter{from{opacity:.55;transform:translateY(5px)}to{opacity:1;transform:none}}}
+
+.academy-guided{--guide-purple:#492777;--guide-ink:#332247;--guide-pale:#f3ebff;--guide-edge:#dacbea;--guide-hot:#813ca5}
+.academy-guided[data-tone="1"]{--guide-purple:#13605c;--guide-ink:#164442;--guide-pale:#e2f5f1;--guide-edge:#b8dfd8;--guide-hot:#247d78}
+.academy-guided[data-tone="2"]{--guide-purple:#862f55;--guide-ink:#5f243e;--guide-pale:#faeaf1;--guide-edge:#edbad0;--guide-hot:#a44571}
+.academy-guided[data-tone="3"]{--guide-purple:#235382;--guide-ink:#213f61;--guide-pale:#eaf3fc;--guide-edge:#bfd6ec;--guide-hot:#326aa0}
+.academy-guided[data-tone="4"]{--guide-purple:#825017;--guide-ink:#53360f;--guide-pale:#fff2dc;--guide-edge:#eccfa0;--guide-hot:#a36d25}
+.academy-guided .academy-guide-card{background:linear-gradient(120deg,#fff 44%,var(--guide-pale));border-color:var(--guide-edge);border-top-color:var(--guide-purple)}
+.academy-guided .academy-guide-kicker,.academy-guided .academy-guide-card h3{color:var(--guide-ink)}
+.academy-guided .academy-guide-progress{border-color:var(--guide-edge)}
+.academy-guide-hero{position:relative;isolation:isolate;padding:clamp(1.2rem,4vw,2.25rem);margin:calc(-1 * clamp(1rem,4vw,2rem)) calc(-1 * clamp(1rem,4vw,2rem)) 1rem;border-radius:13px 13px 0 0;overflow:hidden;background:linear-gradient(135deg,#2a1647,#593381 68%,#714690);color:#fff}
+.academy-guide-hero::after{content:"";position:absolute;z-index:-1;width:250px;aspect-ratio:1;right:-55px;top:-112px;border-radius:28%;border:1px solid #fff4;box-shadow:0 0 0 23px #ffffff10,0 0 0 49px #ffffff0e,0 0 0 74px #ffffff08;transform:rotate(25deg)}
+.academy-guided .academy-guide-hero h3,.academy-guided .academy-guide-hero .academy-guide-kicker{color:#fff}
+.academy-guide-hero p{max-width:58ch;position:relative}
+.academy-guide-intro-grid{display:grid;gap:.7rem;grid-template-columns:repeat(3,minmax(0,1fr));margin:1rem 0}
+.academy-guide-intro-grid section{border:1px solid var(--guide-edge);padding:.85rem;background:#fff;border-radius:12px}
+.academy-guide-intro-grid h4,.academy-guide-figure h4{color:var(--guide-ink)!important;margin:0 0 .45rem!important}
+.academy-guide-intro-grid p,.academy-guide-intro-grid li{margin:.2rem 0;font-size:.96rem;line-height:1.44}
+.academy-guide-intro-grid ul{margin:.3rem 0;padding-left:1rem}
+.academy-guide-roadmap{padding:0;margin:.75rem 0 1rem;list-style:none;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:.5rem}
+.academy-guide-roadmap li{font-size:.85rem;line-height:1.3;padding:.6rem;border-radius:8px;background:var(--guide-pale);color:var(--guide-ink);font-weight:650;overflow-wrap:anywhere}
+.academy-guide-roadmap strong{display:block;color:var(--guide-purple);font-size:.78rem;margin-bottom:.18rem}
+.academy-guide-figure{margin:.9rem 0;padding:.85rem;border:1px solid var(--guide-edge);border-radius:14px;background:var(--guide-pale)}
+.academy-guide-map{display:grid;gap:.55rem;padding:0;margin:.55rem 0 0;list-style:none;counter-reset:academy-guide-node}
+.academy-guide-map[data-shape="tiles"],.academy-guide-map[data-shape="compare"]{grid-template-columns:repeat(2,minmax(0,1fr))}
+.academy-guide-map[data-shape="cards"],.academy-guide-map[data-shape="steps"]{grid-template-columns:repeat(3,minmax(0,1fr))}
+.academy-guide-map li{counter-increment:academy-guide-node;border:1px solid var(--guide-edge);border-radius:10px;padding:.7rem;background:white;line-height:1.4;overflow-wrap:anywhere}
+.academy-guide-map li strong{display:block;color:var(--guide-ink);margin-bottom:.25rem}
+.academy-guide-map li p,.academy-guide-evidence p{margin:.28rem 0 .05rem}
+.academy-guide-map[data-shape="steps"] li::before{content:counter(academy-guide-node,decimal-leading-zero);display:block;color:var(--guide-purple);font-weight:800;font-size:1.2rem;margin-bottom:.35rem}
+.academy-guide-map details summary{cursor:pointer;font-weight:750;color:var(--guide-ink)}
+.academy-guide-map details[open] summary{margin-bottom:.3rem}
+.academy-guide-evidence{background:#fff;border-inline-start:4px solid var(--guide-hot);padding:.55rem .8rem;margin:.7rem 0;color:var(--guide-ink);border-radius:6px}
+.academy-guide-sources{display:flex;gap:.4rem .75rem;flex-wrap:wrap;list-style:none;margin:.45rem 0 .9rem;padding:0}
+.academy-guide-sources a{font-size:.87rem;font-weight:650;text-decoration:underline;color:var(--guide-purple)}
+.academy-guide-card[data-step="quiz"]{border-top-width:8px}
+.academy-guide-practice{color:var(--guide-ink);font-size:.88rem;font-weight:650;margin:.15rem 0 .65rem}
+.academy-guide-privacy{font-size:.9rem;color:#4b3c5c;margin:.7rem 0}
+.academy-guided .academy-guide-hint:empty{display:none}
+@media(max-width:700px){.academy-guide-intro-grid{grid-template-columns:1fr}.academy-guide-roadmap{grid-template-columns:repeat(2,minmax(0,1fr))}.academy-guide-map[data-shape="cards"],.academy-guide-map[data-shape="steps"]{grid-template-columns:1fr}}
+@media(max-width:425px){.academy-guide-map[data-shape="tiles"],.academy-guide-map[data-shape="compare"]{grid-template-columns:1fr}.academy-guide-actions .button{width:100%;justify-content:center}}
 </style>
 </head>
 <body>
@@ -284,10 +324,47 @@ function makeAcademy(client, navigate){
    const all=modules?.flatMap(m=>m.blocks||[])||[];
    return modules?.some(m=>m.guided===true)&&all.length>0&&all.every(b=>['content','quiz','simulation'].includes(b.kind));
  }
+
+ function guideFigure(data){
+   if(!data?.title||!Array.isArray(data.items)||!data.items.length)return null;
+   const shape=['tiles','compare','steps','cards','reveal'].includes(data.shape)?data.shape:'cards';
+   const box=make('figure',null,'academy-guide-figure'), head=make('figcaption'), list=make(shape==='steps'?'ol':'ul',null,'academy-guide-map');
+   head.append(make('h4',data.title));list.dataset.shape=shape;
+   for(const item of data.items.slice(0,8)){
+     const entry=make('li');
+     if(shape==='reveal'){
+       const disclosure=make('details');disclosure.append(make('summary',item.label),make('p',item.detail));entry.append(disclosure);
+     }else entry.append(make('strong',item.label),make('p',item.detail));
+     list.append(entry);
+   }
+   box.append(head,list);return box;
+ }
+ function guideSources(block){
+   const out=make('ul',null,'academy-guide-sources');
+   out.setAttribute('aria-label','Sources for this lesson');
+   for(const item of (Array.isArray(block.sources)?block.sources:[]).slice(0,6)){
+     const url=https(item.url);if(!url||!item.label)continue;
+     const li=make('li');li.append(link(item.label,url.href));out.append(li);
+   }
+   return out.children.length?out:null;
+ }
+ function guideIntro(card,kicker,title,setup,modules){
+   if(!setup)return false;
+   const hero=make('div',null,'academy-guide-hero');
+   kicker.textContent=setup.eyebrow||'STAFF ORIENTATION';hero.append(kicker,title,make('p',setup.promise,'academy-body'));
+   card.replaceChildren(hero);
+   const grid=make('div',null,'academy-guide-intro-grid');
+   const part=(label,body)=>{const cell=make('section');cell.append(make('h4',label));if(Array.isArray(body)){const list=make('ul');for(const x of body)list.append(make('li',x));cell.append(list);}else cell.append(make('p',body));grid.append(cell);};
+   part('Why you’re here',setup.purpose);part('What you’ll do',setup.steps);part('What to expect',setup.expectation);
+   const route=make('ol',null,'academy-guide-roadmap');route.setAttribute('aria-label','Course roadmap');
+   modules.forEach((m,i)=>{const item=make('li');item.append(make('strong','MODULE '+(i+1)),make('span',m.title));route.append(item);});
+   card.append(grid,make('h4','Your roadmap'),route,make('p',setup.notice,'academy-guide-privacy'));return true;
+ }
  function guidedLesson(target,info,modules,config){
    const steps=modules.flatMap((mod,mi)=>(mod.blocks||[]).map((block,bi)=>({mod,mi,bi,b:block,key:block.id||mi+'-'+bi})));
    let cursor=-1, serial=0, seen=new Set(config.completed||[]);
    const firstIncomplete=()=>steps.findIndex(({key})=>!seen.has(key));
+   const setup=modules.find(m=>m.onboarding)?.onboarding;
    const current=v=>v===serial&&config.alive()&&target.isConnected;
    const root=make('div',null,'academy-guided');
    target.replaceChildren(root);
@@ -301,7 +378,7 @@ function makeAcademy(client, navigate){
    const end=()=>{serial++;config.onExit();};
    const go=index=>{cursor=index;draw();};
    function draw(){
-     const view=++serial;paint();
+     const view=++serial;paint();root.dataset.tone=String(cursor>=0&&cursor<steps.length?steps[cursor].mi%5:0);
      const card=make('article',null,'academy-guide-card'), title=make('h3');title.tabIndex=-1;
      const kicker=make('p',null,'academy-guide-kicker');
      card.append(kicker,title);
@@ -310,8 +387,10 @@ function makeAcademy(client, navigate){
      stage.replaceChildren(card);
      if(cursor<0){
        kicker.textContent='NEW HIRE ORIENTATION';title.textContent=info.title;
-       card.append(make('p','Read one short screen at a time. At each “Your call” screen, choose an answer and check it. You’ll get feedback before you move on.','academy-body'));
-       card.append(make('p',config.preview?'Try it as a new hire would. This preview won’t update anyone’s completion.':'Use Back to review. Your completed steps are saved so you can leave and pick up where you stopped.','academy-body'));
+       if(!guideIntro(card,kicker,title,setup,modules)){
+         card.append(make('p','Read one short screen at a time. At each “Your call” screen, choose an answer and check it. You’ll get feedback before you move on.','academy-body'));
+       }
+       card.append(make('p',config.preview?'Try it as a new hire would. This preview won’t update anyone’s completion.':'Use Back to review. Your completed steps are saved so you can leave and pick up where you stopped.','academy-guide-privacy'));
        controls.append(button(seen.size?(firstIncomplete()<0?'Review orientation':'Resume orientation'):'Start orientation',()=>go(Math.max(firstIncomplete(),0)),true),button(config.preview?'Back to editor':'Back to course catalog',end));
        card.append(controls);
      }else if(cursor===steps.length){
@@ -323,11 +402,15 @@ function makeAcademy(client, navigate){
        const {b,mod,mi,bi,key}=steps[cursor];
        const decision=b.kind==='quiz'||b.kind==='simulation';
        kicker.textContent='MODULE '+(mi+1)+' OF '+modules.length+' · '+mod.title+' / '+(decision?'YOUR CALL':'LESSON')+' '+(bi+1)+' OF '+mod.blocks.length;
-       title.textContent=b.title;
+       title.textContent=b.title;card.dataset.step=decision?'quiz':'lesson';
+       if(decision&&Array.isArray(b.practices)&&b.practices.length)card.append(make('p','Practice from this module: '+b.practices.join(' · '),'academy-guide-practice'));
        for(const p of (b.body||'').split(/\n\s*\n/))if(p.trim())card.append(make('p',p,'academy-body'));
+       const graphic=guideFigure(b.visual);if(graphic)card.append(graphic);
+       if(b.takeaway||b.evidence){const detail=make('aside',null,'academy-guide-evidence');detail.append(make('strong',b.evidence?'What the research says':'On the job'),make('p',b.evidence||b.takeaway));card.append(detail);}
+       const sources=guideSources(b);if(sources)card.append(sources);
        card.append(hint,controls);
        const back=button('Back',()=>go(cursor-1));
-       const next=button(cursor===steps.length-1?'Finish orientation':steps[cursor+1]?.mi!==mi?'Next module':'Next step',()=>{if(seen.has(key))go(cursor+1);},true);
+       const next=button(cursor===steps.length-1?'Finish orientation':steps[cursor+1]?.mi!==mi?'Next: '+steps[cursor+1].mod.title:'Next',()=>{if(seen.has(key))go(cursor+1);},true);
        controls.append(back,next);
        const finish=()=>{seen.add(key);paint();next.disabled=false;};
        if(decision){
@@ -339,7 +422,7 @@ function makeAcademy(client, navigate){
            try{
              const result=config.preview?{done:index===Number(b.correct??0)}:await config.record(b,'answer',index);
              if(!current(view))return;
-             if(result.done){card.dataset.feedback='correct';report(hint,'Correct. '+(b.feedback||'You can continue.'));finish();check.hidden=true;next.focus();}
+             if(result.done){card.dataset.feedback='correct';report(hint,'Correct. '+(b.feedback||'')+' Choose '+next.textContent+' to continue.');finish();check.hidden=true;next.focus();}
              else{card.dataset.feedback='retry';report(hint,'Try again. '+(b.retry||'Review the choices and pick the safest response.'));options.forEach(x=>x.disabled=false);check.disabled=false;options[index].focus();}
            }catch{if(current(view)){report(hint,'Your answer didn’t save. Choose Check answer to try again.');options.forEach(x=>x.disabled=false);check.disabled=false;}}
          });
@@ -361,7 +444,7 @@ function makeAcademy(client, navigate){
              const result=await config.record(b,'view');
              if(!current(view))return;
              if(!result.done)throw Error('Step not saved');
-             finish();report(hint,'Continue when you’re ready.');
+             finish();report(hint,'Ready when you are. Choose '+next.textContent+' to continue.');
            }catch{if(current(view)){report(hint,'This step didn’t save. Choose Retry saving to continue.');retry.hidden=false;}}
            finally{running=false;}
          }
