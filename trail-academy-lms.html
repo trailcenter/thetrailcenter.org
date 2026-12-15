@@ -128,6 +128,15 @@
 
 .academy-partner-header.academy-casa-lockup .academy-trail-credit-mark{box-sizing:border-box;display:block;width:clamp(78px,12vw,132px);height:clamp(43px,6.7vw,63px);object-fit:contain;object-position:center;background:#fff;border:1px solid #ece5ef;border-radius:9px;padding:.22rem .4rem;flex:0 0 auto;margin-inline-start:auto}
 .academy-guide-sources a{word-break:normal;overflow-wrap:anywhere}
+
+.academy-guide-roadmap li.academy-roadmap-complete{padding:0;background:#fff}
+.academy-roadmap-review{display:flex;flex-direction:column;text-align:left;align-items:flex-start;min-height:100%;width:100%;border:1px solid var(--guide-hot);border-radius:8px;padding:.55rem .6rem;background:#fff;color:var(--guide-ink);font:inherit;cursor:pointer}
+.academy-roadmap-review:hover,.academy-roadmap-review:focus-visible{background:var(--guide-pale);outline:2px solid var(--guide-hot);outline-offset:2px}
+.academy-roadmap-status{display:block;margin-top:.45rem;font-size:.74rem;font-weight:500;color:var(--guide-ink)}
+.academy-roadmap-review .academy-roadmap-status{font-weight:750;text-decoration:underline}
+.academy-reset-button{border-style:dashed}
+.academy-reset-notice{margin:.3rem 0;color:#3b2855;font-size:.88rem}
+.academy-reset-notice:empty{display:none}
 </style>
 </head>
 <body>
@@ -401,7 +410,7 @@ function makeAcademy(client, navigate){
    }
    return out.children.length?out:null;
  }
- function guideIntro(card,kicker,title,setup,modules){
+ function guideIntro(card,kicker,title,setup,modules,courseMap){
    if(!setup)return false;
    const hero=make('div',null,'academy-guide-hero');
    kicker.textContent=setup.eyebrow||'STAFF ORIENTATION';hero.append(kicker,title,make('p',setup.promise,'academy-body'));
@@ -410,7 +419,16 @@ function makeAcademy(client, navigate){
    const part=(label,body)=>{const cell=make('section');cell.append(make('h4',label));if(Array.isArray(body)){const list=make('ul');for(const x of body)list.append(make('li',x));cell.append(list);}else cell.append(make('p',body));grid.append(cell);};
    part('Why you’re here',setup.purpose);part('What you’ll do',setup.steps);part('What to expect',setup.expectation);
    const route=make('ol',null,'academy-guide-roadmap');route.setAttribute('aria-label','Course roadmap');
-   modules.forEach((m,i)=>{const item=make('li');item.append(make('strong','MODULE '+(i+1)),make('span',m.title));route.append(item);});
+   modules.forEach((m,i)=>{
+     const item=make('li'), info=courseMap[i], numbered=make('strong','MODULE '+(i+1)), heading=make('span',m.title);
+     if(info?.complete){
+       const review=button('',info.open);review.className='academy-roadmap-review';
+       review.append(numbered,heading,make('span','Review module ↗','academy-roadmap-status'));
+       review.setAttribute('aria-label','Review module '+(i+1)+': '+m.title);
+       item.className='academy-roadmap-complete';item.append(review);
+     }else item.append(numbered,heading,make('span',info?.started?'In progress':'Not yet complete','academy-roadmap-status'));
+     route.append(item);
+   });
    card.append(grid,make('h4','Your roadmap'),route,make('p',setup.notice,'academy-guide-privacy'));return true;
  }
  function guidedLesson(target,info,modules,config){
@@ -440,7 +458,11 @@ function makeAcademy(client, navigate){
      stage.replaceChildren(card);
      if(cursor<0){
        kicker.textContent='NEW HIRE ORIENTATION';title.textContent=info.title;
-       if(!guideIntro(card,kicker,title,setup,modules)){
+       const courseMap=modules.map((mod,index)=>{
+         const stepsHere=steps.filter(x=>x.mi===index), started=stepsHere.some(x=>seen.has(x.key));
+         return {started,complete:started&&stepsHere.every(x=>seen.has(x.key)),open:()=>go(steps.indexOf(stepsHere[0]))};
+       });
+       if(!guideIntro(card,kicker,title,setup,modules,courseMap)){
          card.append(make('p','Read one short screen at a time. At each “Your call” screen, choose an answer and check it. You’ll get feedback before you move on.','academy-body'));
        }
        card.append(make('p',config.preview?'Try it as a new hire would. This preview won’t update anyone’s completion.':'Use Back to review. Your completed steps are saved so you can leave and pick up where you stopped.','academy-guide-privacy'));
@@ -449,7 +471,7 @@ function makeAcademy(client, navigate){
      }else if(cursor===steps.length){
        kicker.textContent='ORIENTATION COMPLETE';title.textContent='You’re ready for your next step';
        card.append(make('p','Review your role-specific training plan with your supervisor. This orientation does not replace required training or policy review.','academy-body'));
-       controls.append(button(config.preview?'Back to editor':'Back to course catalog',end,true),button('Review last step',()=>go(steps.length-1)));
+       controls.append(button(config.preview?'Back to editor':'Back to course catalog',end,true),button('Course roadmap',()=>go(-1)),button('Review last step',()=>go(steps.length-1)));
        card.append(controls);
      }else{
        const {b,mod,mi,bi,key}=steps[cursor];
@@ -543,7 +565,7 @@ function makeAcademy(client, navigate){
          track();
          }
        }
-       controls.append(button(config.preview?'Exit preview':'Save and exit',end));
+       controls.append(button('Course roadmap',()=>go(-1)),button(config.preview?'Exit preview':'Save and exit',end));
      }
      title.focus({preventScroll:true});root.scrollIntoView({block:'start'});
    }
@@ -574,6 +596,23 @@ function makeAcademy(client, navigate){
            finally{enrollButton.disabled=false;}
          },true);enrollButton.disabled=c.cents>0;actions.append(enrollButton);
          if(c.cents)card.append(make('small','Paid enrollment is not open.'));
+         if(c.id==='c40d830b-e9ab-4342-baed-00c5a84153c3'&&!c.cents&&joined.has(c.id)){
+           const resetNotice=make('p',null,'academy-reset-notice');resetNotice.setAttribute('role','status');
+           const reset=button('Reset course',async()=>{
+             if(token!==revision||reset.disabled)return;
+             if(!confirm('Reset your progress for '+c.title+'? Your completed modules and knowledge checks will be cleared. You’ll stay enrolled. This can’t be undone.'))return;
+             reset.disabled=true;enrollButton.disabled=true;report(resetNotice,'Resetting your progress…');
+             try{
+               checked(await client.rpc('academy_reset_guided_progress',{arg_course:c.id}));
+               if(token===revision){
+                 enrollButton.textContent='Start course';
+                 report(resetNotice,'Your progress is reset. Choose Start course to begin again.');
+               }
+             }catch{if(token===revision)report(resetNotice,'Progress could not be reset. Try again.');}
+             finally{if(token===revision){reset.disabled=false;enrollButton.disabled=false;}}
+           });
+           reset.classList.add('academy-reset-button');actions.append(reset);card.append(resetNotice);
+         }
        }
        if(canEdit){
          for(const [label,copy] of [['Edit shell',false],['Copy shell',true]])actions.append(button(label,async()=>{try{const m=await loadOutline(c.id);if(token===revision)edit(c,m,copy);}catch{if(token===revision)report(status,'This shell could not be opened.');}}));
