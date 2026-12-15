@@ -1,12 +1,129 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="TRAIL Academy practice course on peer support after a difficult call."><title>Learning Lab | TRAIL Academy</title>
-<style>
-:root{--navy:#092c42;--deep:#062333;--teal:#006852;--ice:#ebf3ef;--text:#122c37;--muted:#425d67;--line:#c8d8d6;--gold:#f4d790}*{box-sizing:border-box}body{margin:0;font:1rem/1.55 system-ui,sans-serif;color:var(--text);background:#f4f8fa}[hidden]{display:none!important}a{color:inherit;text-underline-offset:.22em}button,input{font:inherit}button{cursor:pointer;min-height:44px}button:disabled{cursor:not-allowed}button:focus-visible,a:focus-visible,input:focus-visible,h2:focus{outline:3px solid #a85506;outline-offset:3px}.wrap{width:min(1160px,calc(100% - 2.4rem));margin:auto}.mast{background:var(--deep);color:white}.head{min-height:68px;display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;padding-block:.6rem}.brand{font-weight:800;letter-spacing:.04em}.head a{font-weight:600}.lang{display:flex;gap:.4rem}.lang button{background:transparent;color:white;border:1px solid #a9c0c5;border-radius:8px;padding:.3rem .65rem}.lang button[aria-pressed=true]{background:white;color:var(--navy);font-weight:750}.hero{background:linear-gradient(110deg,var(--navy),#0e5a60);color:white;padding:clamp(2rem,5vw,4rem) 0}.kicker{margin:0 0 .5rem;font-weight:800;font-size:.875rem;letter-spacing:.08em;text-transform:uppercase;color:inherit}.hero .kicker{color:var(--gold)}h1,h2,h3,p{margin-top:0}h1{margin-bottom:.85rem;font-size:clamp(2.1rem,5.5vw,4rem);line-height:1.03;max-width:20ch;letter-spacing:-.04em}h2{font-size:clamp(1.45rem,3vw,2.25rem);line-height:1.14}.hero p:last-child{margin:0;max-width:63ch}.layout{display:grid;grid-template-columns:minmax(215px,285px) minmax(0,1fr);gap:1.3rem;padding:1.35rem 0 2.5rem;align-items:start}.panel{background:white;border:1px solid var(--line);border-radius:14px;padding:clamp(.9rem,3vw,1.6rem)}.side{position:sticky;top:1rem}.course-list{display:grid;gap:.55rem}.unit{background:#f3f8f7;color:var(--text);border:1px solid var(--line);border-radius:8px;text-align:left;padding:.6rem .7rem;display:grid}.unit[aria-current=step]{border:2px solid var(--teal);padding:calc(.6rem - 1px) calc(.7rem - 1px)}.unit:disabled{background:#eff2f3;color:#50606a}.unit small,small{font-size:.875rem;color:var(--muted)}progress{width:100%;height:.85rem;accent-color:var(--teal);margin:0 0 .9rem}.notice{padding:.75rem .85rem;border-left:4px solid var(--teal);background:var(--ice);margin-bottom:1rem}.case{background:#f2f6fa;border-radius:10px;padding:1rem;margin:1rem 0}.case p:last-child{margin-bottom:0}fieldset{border:1px solid var(--line);border-radius:10px;margin:0 0 1rem;padding:.75rem;min-width:0}legend{font-weight:750;padding:0 .25rem}label{display:flex;align-items:center;gap:.65rem;min-height:44px;padding:.4rem .55rem;cursor:pointer;border-radius:6px}label:hover{background:var(--ice)}input[type=radio]{accent-color:var(--teal);flex:none;width:1.15rem;height:1.15rem}.action{border:0;background:var(--teal);color:white;font-weight:750;border-radius:8px;padding:.55rem .9rem}.secondary{border:1px solid var(--teal);background:white;color:var(--teal);font-weight:750;border-radius:8px;padding:.55rem .9rem}.actions{display:flex;gap:.65rem;flex-wrap:wrap}.result-row{border-bottom:1px solid var(--line);padding:.65rem 0;margin:0 0 .65rem}.result-row p{margin:.25rem 0}.foot{background:var(--deep);color:white;padding:1rem 0}@media(max-width:710px){.layout{grid-template-columns:1fr}.side{position:static}.wrap{width:calc(100% - 1.5rem)}}@media print{.head,.side,.actions,.foot{display:none}.layout{display:block}}
-</style></head>
-<body><header class="mast"><div class="wrap head"><div><div class="brand">TRAIL ACADEMY / LEARNING LAB</div><a id="back" href="trail-academy.html">Back to TRAIL Academy</a></div><div class="lang" aria-label="Language / Idioma"><button id="en" lang="en" type="button">English</button><button id="es" lang="es" type="button">Español</button></div></div></header>
-<section class="hero"><div class="wrap"><p id="kicker" class="kicker"></p><h1 id="title">Peer support after a hard call</h1><p id="subtitle"></p></div></section>
-<div class="wrap layout"><aside class="panel side"><strong id="progress-label"></strong> <span id="count"></span><progress id="progress" max="2" value="0" aria-labelledby="progress-label"></progress><nav id="lessons" class="course-list" aria-label="Course lessons"></nav></aside>
-<main class="panel"><p class="notice" id="notice"></p><p class="notice" id="storage" hidden role="status"></p><div id="lesson"></div><noscript>Enable JavaScript to start this practice course. / Activa JavaScript para comenzar.</noscript></main></div>
-<footer class="foot"><div class="wrap">The TRAIL Center · TRAIL Academy</div></footer>
+<!doctype html>
+<html lang="en"><head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="TRAIL Academy practice course on peer support after a difficult call.">
+  <title>Learning Lab | TRAIL Academy | TRAIL Center</title>
+  <link rel="icon" type="image/png" href="assets/favicon.png">
+  <link rel="stylesheet" href="style.css">
+  <style>.lab-area{padding:clamp(1.25rem,4vw,3rem) 0 3.5rem;background:var(--cream)}.lab-wrap{width:min(var(--max),calc(100% - 2.5rem));margin-inline:auto}.lab-layout{display:grid;grid-template-columns:minmax(200px,270px) minmax(0,1fr);gap:1.25rem;align-items:start}.lab-panel{background:var(--white);border:1px solid var(--border);border-radius:18px;box-shadow:var(--shadow);padding:clamp(.95rem,3vw,1.6rem)}.lab-side{position:sticky;top:6.5rem}.lab-panel h2,.lab-panel h3{font-family:Georgia,"Times New Roman",serif;color:var(--navy);line-height:1.15;margin:0 0 .55rem}.lab-panel h2{font-size:clamp(1.8rem,3.4vw,2.6rem)}.lab-panel h3{font-size:1.3rem}.lab-panel p{margin:0 0 .85rem}.lab-panel .kicker{font-size:.875rem;font-weight:800;text-transform:uppercase;letter-spacing:.1em;color:var(--navy-2)}.lab-panel [hidden]{display:none!important}.course-list{display:grid;gap:.55rem}.lab-progress{display:block;width:100%;height:1rem;accent-color:var(--navy-2);margin:.35rem 0 .9rem}.unit{background:var(--cream);color:var(--navy);border:1px solid var(--border);border-radius:12px;text-align:left;padding:.65rem .75rem;display:grid;font:inherit;min-height:44px;cursor:pointer}.unit[aria-current=step]{border:2px solid var(--navy-2);padding:calc(.65rem - 1px) calc(.75rem - 1px);background:#edf4f8}.unit:disabled{color:var(--muted);cursor:not-allowed}.unit small{font-size:.875rem;color:var(--muted)}.lab-panel .notice{padding:.75rem .85rem;border-left:4px solid var(--teal-dark);background:#edf5f2;border-radius:4px 9px 9px 4px}.lab-panel .case{background:#eff5f9;border:1px solid var(--border);border-radius:14px;padding:1rem;margin:1rem 0}.lab-panel .case p:last-child{margin-bottom:0}.lab-panel fieldset{min-width:0;border:1px solid var(--border);border-radius:14px;margin:0 0 1rem;padding:.75rem}.lab-panel legend{font-weight:750;padding:0 .35rem}.lab-panel label{display:flex;align-items:center;gap:.65rem;padding:.4rem .55rem;min-height:44px;cursor:pointer;border-radius:8px}.lab-panel label:hover{background:var(--cream)}.lab-panel input[type=radio]{accent-color:var(--navy-2);flex:none;width:1.15rem;height:1.15rem}.lab-panel .action,.lab-panel .secondary,.lab-lang button{min-height:44px;cursor:pointer;font:inherit;font-weight:800;border:2px solid transparent;border-radius:999px;padding:.55rem .95rem}.lab-panel .action{background:var(--gold);color:var(--navy)}.lab-panel .action:hover{background:#dfb75c}.lab-panel .secondary{background:var(--white);color:var(--navy);border-color:var(--navy-2)}.lab-panel .actions{display:flex;gap:.65rem;flex-wrap:wrap;margin-bottom:.7rem}.lab-panel .result-row{border-bottom:1px solid var(--border);margin-bottom:.8rem}.lab-panel .result-row p{margin:.25rem 0 .65rem}.lab-panel #unit-heading,.lab-panel #result{scroll-margin-top:6.5rem}.lab-panel :focus-visible,.lab-lang :focus-visible{outline:3px solid var(--teal-dark);outline-offset:3px}.lab-hero .eyebrow{color:#f2ca77}.lab-hero .button-row{align-items:center}.lab-lang{display:flex;flex-wrap:wrap;gap:.4rem}.lab-lang button{background:transparent;color:white;border-color:#a9bacf}.lab-lang button[aria-pressed=true]{background:white;color:var(--navy);border-color:white}.lab-hero .branch-hero-logo{max-width:265px;justify-self:end}.lab-hero .branch-hero-logo img{max-height:220px}.lab-hero .hero-subtitle{max-width:56ch}@media(max-width:800px){.lab-layout{grid-template-columns:1fr}.lab-side{position:static}.lab-wrap{width:calc(100% - 1.5rem)}.lab-hero .branch-hero-logo{justify-self:start;max-width:172px}}@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}</style>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header" lang="en">
+  <div class="header-inner">
+    <a class="brand" href="index.html" aria-label="TRAIL Center home">
+      <img src="assets/trail-center-logo.png" alt="TRAIL Center logo">
+    </a>
+    <nav class="site-nav" aria-label="Main navigation">
+      <button class="menu-toggle" aria-expanded="false" aria-controls="nav-links">Menu</button>
+      <div id="nav-links" class="nav-links">
+        <a href="index.html">Home</a>
+        <a href="about.html">About</a>
+        <a href="our-work.html">Our Work</a>
+        <a href="people.html">People</a>
+        <a href="get-involved.html">Get Involved</a>
+        <a href="support.html">Support</a>
+        <a href="store.html">Store</a>
+        <a href="insights.html">Insights</a>
+        <a href="contact.html">Contact</a>
+        <div class="dropdown">
+          <button class="dropdown-toggle" type="button">Branches</button>
+          <div class="dropdown-menu">
+            <a href="trail-lab.html">TRAIL Lab</a>
+            <a href="trail-speaks.html">TRAIL Speaks</a>
+            <a href="trail-academy.html">TRAIL Academy</a>
+            <a href="trail-forward.html">TRAIL Forward</a>
+          </div>
+        </div>
+      </div>
+    </nav>
+  </div>
+</header>
+<main id="main">
+  <section class="hero hero-compact branch-hero lab-hero" aria-labelledby="title">
+    <div class="hero-content branch-hero-content">
+      <div>
+        <p id="kicker" class="eyebrow">Practice course</p>
+        <h1 id="title">Peer support after a hard call</h1>
+        <p id="subtitle" class="hero-subtitle"></p>
+        <div class="button-row">
+          <a id="back" class="button secondary" href="trail-academy.html">Back to TRAIL Academy</a>
+          <div class="lab-lang" aria-label="Language / Idioma"><button id="en" lang="en" type="button">English</button><button id="es" lang="es" type="button">Español</button></div>
+        </div>
+      </div>
+      <div class="branch-hero-logo"><img src="assets/trail-academy-logo.png" alt="TRAIL Academy"></div>
+    </div>
+  </section>
+  <div class="lab-area">
+    <div class="lab-wrap lab-layout">
+      <aside class="lab-panel lab-side">
+        <strong id="progress-label"></strong> <span id="count"></span>
+        <progress id="progress" class="lab-progress" max="2" value="0" aria-labelledby="progress-label"></progress>
+        <nav id="lessons" class="course-list" aria-label="Course lessons"></nav>
+      </aside>
+      <div class="lab-panel">
+        <p class="notice" id="notice"></p>
+        <p class="notice" id="storage" hidden role="status"></p>
+        <div id="lesson"></div>
+        <noscript>Enable JavaScript to start this practice course. / Activa JavaScript para comenzar.</noscript>
+      </div>
+    </div>
+  </div>
+</main>
+<footer class="site-footer" lang="en">
+  <div class="footer-inner">
+    <div class="footer-brand">
+      <img src="assets/trail-center-logo.png" alt="TRAIL Center logo">
+      <div>
+        <h2>TRAIL Center</h2>
+        <p>Advancing trauma-responsive systems through research, support, training, and policy change.</p>
+      </div>
+    </div>
+    <div>
+      <h3>Dr. Lori L. Hall</h3>
+      <ul>
+        <li>Director</li>
+        <li><a href="mailto:director@thetrailcenter.org">director@thetrailcenter.org</a></li>
+      </ul>
+    </div>
+    <div>
+      <h3>Explore</h3>
+      <ul>
+        <li><a href="our-work.html">Our Work</a></li>
+        <li><a href="people.html">People</a></li>
+        <li><a href="get-involved.html">Get Involved</a></li>
+        <li><a href="support.html">Support the Mission</a></li>
+        <li><a href="insights.html">Insights</a></li>
+      </ul>
+    </div>
+    <div>
+      <h3>Branches</h3>
+      <ul>
+        <li><a href="trail-lab.html">TRAIL Lab</a></li>
+        <li><a href="trail-speaks.html">TRAIL Speaks</a></li>
+        <li><a href="trail-academy.html">TRAIL Academy</a></li>
+        <li><a href="trail-forward.html">TRAIL Forward</a></li>
+      </ul>
+    </div>
+    <div>
+      <h3>Contact</h3>
+      <ul>
+        <li><a href="mailto:info@thetrailcenter.org">info@thetrailcenter.org</a></li>
+        <li><a href="mailto:lab@thetrailcenter.org">lab@thetrailcenter.org</a></li>
+        <li><a href="mailto:speaks@thetrailcenter.org">speaks@thetrailcenter.org</a></li>
+        <li><a href="mailto:academy@thetrailcenter.org">academy@thetrailcenter.org</a></li>
+        <li><a href="mailto:forward@thetrailcenter.org">forward@thetrailcenter.org</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="footer-support-center">
+    <a class="footer-support-button" href="support.html">Support the TRAIL Center</a>
+  </div>
+  <div class="footer-bottom">
+    <p>&copy; <span id="year"></span> TRAIL Center. All rights reserved.</p>
+  </div>
+</footer>
+<script src="script.js"></script>
 <script>
 'use strict';
 const COURSE=[{"id":"check-in","title":["Check in after a hard call","Conversa después de una llamada difícil"],"tag":["Supervisor skills","Habilidades de supervisión"],"summary":["Practice starting a private, respectful check-in.","Practica cómo iniciar una conversación privada y respetuosa."],"lesson":["Choose privacy. Say what you noticed without diagnosing. Offer a choice: talk now, later, or with someone else. Agree on a next step instead of pressing for details.","Busca privacidad. Describe lo que notaste sin diagnosticar. Ofrece opciones: hablar ahora, después o con otra persona. Acuerden un siguiente paso sin presionar para obtener detalles."],"scenario":["A teammate goes quiet after a difficult call and tells you they don’t want to discuss it in front of the crew.","Un colega se queda callado después de una llamada difícil y dice que no quiere hablar del tema delante del equipo."],"qs":[[["What is the best first step?","¿Cuál es el mejor primer paso?"],[["Offer a private check-in.","Ofrece hablar en privado."],["Ask for details in front of the crew.","Pide detalles delante del equipo."],["Tell them what you think they’re feeling.","Diles cómo crees que se sienten."]],0,["Privacy lowers pressure and gives the person more control over what they share.","La privacidad reduce la presión y permite que la persona decida qué compartir."]],[["Which opening leaves room for choice?","¿Qué frase les da opciones?"],[["“You need to tell me everything.”","«Tienes que contármelo todo»."],["“Would now or later work better for you?”","«¿Prefieres hablar ahora o más tarde?»"],["“Everyone else is fine.”","«Todos los demás están bien»."]],1,["Offer a time or another support option rather than making disclosure a condition of help.","Ofrece otro momento u otra opción de apoyo sin exigir que cuente lo ocurrido."]],[["What should you do before ending the check-in?","¿Qué debes hacer antes de terminar?"],[["Assume silence means the issue is resolved.","Supón que el silencio significa que todo se resolvió."],["Promise absolute confidentiality.","Promete confidencialidad absoluta."],["Agree on a next step and when to check back.","Acuerden un siguiente paso y cuándo volver a hablar."]],2,["A clear follow-up keeps responsibility from falling entirely on the person asking for support.","Un seguimiento claro evita que toda la responsabilidad recaiga en quien necesita apoyo."]]]},{"id":"warm-handoff","title":["Make a peer-support handoff","Facilita el contacto con un par de apoyo"],"tag":["Peer support","Apoyo entre pares"],"summary":["Practice offering a connection and following through.","Practica cómo facilitar el contacto y dar seguimiento."],"lesson":["Use your agency’s approved support route. Explain what you can and cannot keep private. With permission, help make the introduction and agree on a check-back. Follow agency policy for urgent safety concerns.","Usa la vía de apoyo aprobada por tu agencia. Explica qué puedes mantener en privado y qué no. Con permiso, ayuda a establecer el contacto y acuerda un seguimiento. Ante un riesgo urgente, sigue el protocolo de tu agencia."],"scenario":["A teammate says they would consider talking with a peer supporter but aren’t sure how the process works.","Un colega dice que podría hablar con un par de apoyo, pero no sabe cómo funciona el proceso."],"qs":[[["How do you offer the connection?","¿Cómo ofreces el contacto?"],[["Send their story to the entire peer team.","Envía su historia a todo el equipo de apoyo."],["Explain the route and ask whether they want help making contact.","Explica el proceso y pregunta si quiere ayuda para establecer contacto."],["Tell them their supervisor will hear everything.","Diles que su supervisor se enterará de todo."]],1,["An informed choice is more useful than passing on details without permission.","Una decisión informada es más útil que compartir detalles sin permiso."]],[["What do you say about privacy?","¿Qué debes decir sobre la privacidad?"],[["Nothing can ever be shared.","Nunca se puede compartir nada."],["Assume they already know the limits.","Supón que ya conoce los límites."],["Explain the limits of your role and the agency’s policy.","Explica los límites de tu función y del protocolo de la agencia."]],2,["Don’t promise protections you cannot provide; make the limits clear before details are shared.","No prometas protecciones que no puedes ofrecer; explica los límites antes de que se compartan detalles."]],[["When is the handoff complete?","¿Cuándo se completa el contacto?"],[["When the agreed connection has been made, not merely offered.","Cuando se establece el contacto acordado, no solo cuando se ofrece."],["As soon as you mention a phone number.","En cuanto mencionas un número de teléfono."],["Only after you get details of the peer conversation.","Solo cuando recibes detalles de la conversación."]],0,["Keep track of the agreed next step without asking for the content of a private conversation.","Da seguimiento al paso acordado sin pedir el contenido de la conversación privada."]]]}];
@@ -43,4 +160,5 @@ function render(focus=false){
  const rt=$('retry');if(rt)rt.addEventListener('click',()=>{result=null;draft=[];render(true);});if(focus)$('unit-heading').focus();
 }
 $('en').addEventListener('click',()=>{state.lang=0;saved=st.save(state);render();});$('es').addEventListener('click',()=>{state.lang=1;saved=st.save(state);render();});render();
-</script></body></html>
+</script>
+</body></html>
