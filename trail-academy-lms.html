@@ -84,7 +84,7 @@
 <p><label for="lms-recovery-email">Account email</label><input id="lms-recovery-email" type="email" autocomplete="email" maxlength="254" required></p>
 <button class="button primary" type="submit" disabled>Send reset instructions</button> <button class="button lms-light lms-back" type="button">Back to sign in</button></form>
 <div id="lms-invite-start" hidden>
-<p>Accept your TRAIL Academy invitation, then choose a password for your account.</p>
+<p id="lms-email-action-copy">Accept your TRAIL Academy invitation, then choose a password for your account.</p>
 <button id="lms-invite-accept" class="button primary" type="button">Accept invitation</button>
 </div>
 <form id="lms-change-pass" method="post" hidden>
@@ -398,14 +398,22 @@ function makeAcademy(client, navigate){
  const LANDING='https://thetrailcenter.org/trail-academy-lms.html';
  let recovery=new URLSearchParams(location.search).get('flow')==='recovery';
  const inviteStart=$('lms-invite-start'), inviteAccept=$('lms-invite-accept');
- const inviteParams=new URLSearchParams(location.hash.slice(1));
- let inviteToken=inviteParams.get('academy_invite'), inviteUser=null;
- if(inviteParams.has('academy_invite')){
+ const actionParams=new URLSearchParams(location.hash.slice(1));
+ const isResetLink=actionParams.has('academy_reset');
+ const actionType=isResetLink?'recovery':'invite';
+ let inviteToken=actionParams.get(isResetLink?'academy_reset':'academy_invite'), inviteUser=null;
+ const hadActionLink=isResetLink||actionParams.has('academy_invite');
+ if(hadActionLink){
   history.replaceState(null,'',LANDING);
+  recovery=false;
   if(!/^[A-Za-z0-9_-]{32,160}$/.test(inviteToken||''))inviteToken=null;
  }
+ if(isResetLink){
+  $('lms-email-action-copy').textContent='Continue to choose a new password for your Academy account.';
+  inviteAccept.textContent='Continue to new password';
+ }
  const EMAIL_READY=true; // Verified signup confirmation and password reset through the Academy mail sender.
- function mode(n,reset=true){forms.forEach((f,i)=>{f.hidden=i!==n;});inviteStart.hidden=n!==4;$('lms-login-title').textContent=n===4?'Finish setting up your Academy account':titles[n];if(reset)msg.textContent='';}
+ function mode(n,reset=true){forms.forEach((f,i)=>{f.hidden=i!==n;});inviteStart.hidden=n!==4;$('lms-login-title').textContent=n===4?(isResetLink?'Reset your Academy password':'Finish setting up your Academy account'):titles[n];if(reset)msg.textContent='';}
  $('lms-create').onclick=()=>{mode(1);if(!EMAIL_READY)msg.textContent='Account confirmation email is not available yet. Contact TRAIL Academy for help.';};$('lms-forgot').onclick=()=>{mode(2);if(!EMAIL_READY)msg.textContent='Automated password reset email is not available yet. Contact TRAIL Academy for help.';};
  for(const back of document.querySelectorAll('.lms-back'))back.onclick=()=>mode(0);
  forms.slice(1).forEach(f=>f.addEventListener('submit',e=>e.preventDefault()));
@@ -415,16 +423,20 @@ function makeAcademy(client, navigate){
  const client=window.supabase.createClient('https://vbenzakqffjutsktgvup.supabase.co', "sb_publishable_dkuZTeCrGhfTWpZfVAFdMw_jw0ZmDjt", {auth:{storageKey:'trailcenter-academy-lms-auth-v1',autoRefreshToken:true,persistSession:true,detectSessionInUrl:true,flowType:'pkce'}});
  const academy=makeAcademy(client,hash=>{if(location.hash===hash)route(true);else location.hash=hash;});
  inviteAccept.onclick=async()=>{
-  if(!inviteToken||busy)return;busy=true;inviteAccept.disabled=true;msg.textContent='Checking your invitation…';
+  if(!inviteToken||busy)return;busy=true;inviteAccept.disabled=true;msg.textContent=isResetLink?'Checking your reset link…':'Checking your invitation…';
   try{
    const token_hash=inviteToken;inviteToken=null;
-   const {data,error}=await client.auth.verifyOtp({token_hash,type:'invite'});
-   if(error||!data?.user?.id||!data?.session){mode(0,false);msg.textContent='This invitation could not be accepted. Ask TRAIL Academy for a fresh invitation.';return;}
-   inviteUser=data.user.id;mode(3,false);msg.textContent='Invitation accepted. Choose your Academy password.';
+   const {data,error}=await client.auth.verifyOtp({token_hash,type:actionType});
+   if(error||!data?.user?.id||!data?.session){actionFailure();return;}
+   inviteUser=data.user.id;mode(3,false);msg.textContent=isResetLink?'Reset link verified. Choose your new password.':'Invitation accepted. Choose your Academy password.';
    $('lms-replace-pass').focus();
-  }catch{mode(0,false);msg.textContent='This invitation could not be accepted. Ask TRAIL Academy for a fresh invitation.';}
+  }catch{actionFailure();}
   finally{busy=false;inviteAccept.disabled=false;}
  };
+ function actionFailure(){
+  mode(isResetLink?2:0,false);
+  msg.textContent=isResetLink?'This reset link is expired, already used, or invalid. Request one new email and use its link.':'This invitation could not be accepted. Ask TRAIL Academy for a fresh invitation.';
+ }
  async function route(focus=false){
   if(inviteToken||inviteUser){academy.leave();clearLearner();show('login');mode(inviteToken?4:3,false);return;}
   const s=++seq;
@@ -466,14 +478,14 @@ function makeAcademy(client, navigate){
  send(forgot,async()=>{if(!EMAIL_READY)return;
   const {error}=await client.auth.resetPasswordForEmail($('lms-recovery-email').value.trim(),{redirectTo:LANDING+'?flow=recovery'});
   if(error&&error.status>=500){msg.textContent='Password reset is temporarily unavailable. Please try again.';return;}
-  msg.textContent='If there is an account for this address, you’ll receive reset instructions. Open the link in this same browser.';
+  msg.textContent='If there is an account for this address, you’ll receive reset instructions. Open the newest email to continue.';
  },'Requesting reset instructions…');
  send(change,async()=>{
   if(!recovery&&!inviteUser)return;
   const invited=!!inviteUser;
   if(invited){
    const {data,error}=await client.auth.getUser();
-   if(error||data?.user?.id!==inviteUser){inviteUser=null;mode(0,false);msg.textContent='The invitation session ended. Ask TRAIL Academy for help.';return;}
+   if(error||data?.user?.id!==inviteUser){inviteUser=null;actionFailure();return;}
   }
   const field=$('lms-replace-pass'),password=field.value;field.value='';
   const {error}=await client.auth.updateUser({password});
@@ -483,7 +495,7 @@ function makeAcademy(client, navigate){
   const {error:out}=await client.auth.signOut({scope:'local'});
   show('login');mode(0,false);msg.textContent=out?'Password updated. Close this window if using a shared device.':'Password updated. Sign in with your new password.';
  },'Updating your password…');
- route().finally(()=>{allowSubmit(true);if(msg.textContent==='Checking sign-in availability…')msg.textContent='';});
+ route().finally(()=>{allowSubmit(true);if(hadActionLink&&!inviteToken&&!inviteUser)actionFailure();else if(msg.textContent==='Checking sign-in availability…')msg.textContent='';});
 })();
 </script>
 </body></html>
